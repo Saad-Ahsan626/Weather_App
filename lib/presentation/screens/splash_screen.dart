@@ -20,6 +20,18 @@ class _SplashScreenState extends State<SplashScreen>
   ).animate(_animationController);
 
   @override
+  void initState() {
+    super.initState();
+    _navigateToHomeScreen();
+  }
+
+  Future<void> _navigateToHomeScreen() async {
+    await Future.delayed(const Duration(seconds: 3));
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, '/home_screen');
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AlignTransition(
       alignment: _animation,

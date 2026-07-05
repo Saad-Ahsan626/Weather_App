@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:weather_app/presentation/screens/home_screen.dart';
 import 'package:weather_app/presentation/screens/splash_screen.dart';
 
 class RoutesName {
   static const String splashScreen = '/splash_screen';
+  static const String homeScreen = '/home_screen';
 }
 
 class Routes {
@@ -11,6 +13,8 @@ class Routes {
       case RoutesName.splashScreen:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
 
+      case RoutesName.homeScreen:
+        return MaterialPageRoute(builder: (_) => const HomeScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
