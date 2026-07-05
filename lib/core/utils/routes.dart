@@ -1,0 +1,22 @@
+import 'package:flutter/material.dart';
+import 'package:weather_app/presentation/screens/splash_screen.dart';
+
+class RoutesName {
+  static const String splashScreen = '/splash_screen';
+}
+
+class Routes {
+  static Route<dynamic> generateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case RoutesName.splashScreen:
+        return MaterialPageRoute(builder: (_) => const SplashScreen());
+
+      default:
+        return MaterialPageRoute(
+          builder: (_) => Scaffold(
+            body: Center(child: Text('No route defined for ${settings.name}')),
+          ),
+        );
+    }
+  }
+}
