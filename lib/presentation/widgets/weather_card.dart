@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:weather_app/core/theme/app_colors.dart';
+
+class WeatherCard extends StatelessWidget {
+  final String title;
+  final String? value;
+  final Widget icon;
+  final String? info;
+  final Widget? customChild;
+
+  const WeatherCard({
+    super.key,
+    required this.title,
+    this.value,
+    required this.icon,
+    this.info,
+    this.customChild,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        width: double.infinity,
+
+        decoration: BoxDecoration(
+          color: AppColors.secondaryPurple.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.15),
+            width: 1,
+          ),
+        ),
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Opacity(
+                  opacity: 0.6,
+                  child: SizedBox(width: 16, height: 16, child: icon),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  title.toUpperCase(),
+                  style: TextStyle(
+                    color: AppColors.textWhite.withValues(alpha: 0.6),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            if (customChild != null)
+              Expanded(child: customChild!)
+            else if (value != null)
+              Text(
+                value!,
+                style: const TextStyle(
+                  color: AppColors.textWhite,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+
+            const Spacer(),
+
+            if (info != null)
+              Text(
+                info!,
+                style: TextStyle(
+                  color: AppColors.textWhite.withValues(alpha: 0.8),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
