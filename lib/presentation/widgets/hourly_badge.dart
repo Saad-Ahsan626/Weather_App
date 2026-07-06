@@ -6,6 +6,7 @@ class HourlyBadge extends StatelessWidget {
   final String temperature;
   final Widget icon;
   final String amPm;
+  final bool isActive;
 
   const HourlyBadge({
     super.key,
@@ -13,14 +14,13 @@ class HourlyBadge extends StatelessWidget {
     required this.temperature,
     required this.icon,
     required this.amPm,
+    this.isActive = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-
     final responsiveWidth = (screenWidth * 0.20).clamp(65.0, 90.0);
-
     final responsiveHeight = responsiveWidth * 1.875;
 
     return Container(
@@ -31,15 +31,30 @@ class HourlyBadge extends StatelessWidget {
         horizontal: responsiveWidth * 0.05,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.accentPurple.withValues(alpha: 0.6),
-            AppColors.accentPurple.withValues(alpha: 0.8),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: isActive ? AppColors.primaryPurple : null,
+        gradient: isActive
+            ? null
+            : LinearGradient(
+                colors: [
+                  AppColors.accentPurple.withValues(alpha: 0.6),
+                  AppColors.accentPurple.withValues(alpha: 0.8),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+        border: isActive
+            ? Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1)
+            : Border.all(color: Colors.transparent, width: 1),
         borderRadius: BorderRadius.circular(40),
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
