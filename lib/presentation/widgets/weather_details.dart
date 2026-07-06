@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+import 'package:weather_app/presentation/widgets/weather_card.dart';
+
+class WeatherDetails extends StatelessWidget {
+  final String airQuality;
+  final String uvIndex;
+  final String sunrise;
+  final String windSpeed;
+  final String rainFall;
+  final String feelsLike;
+  final String humidity;
+  final String visibility;
+  final String pressure;
+
+  const WeatherDetails({
+    super.key,
+    required this.airQuality,
+    required this.uvIndex,
+    required this.sunrise,
+    required this.windSpeed,
+    required this.rainFall,
+    required this.feelsLike,
+    required this.humidity,
+    required this.visibility,
+    required this.pressure,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 160,
+            width: double.infinity,
+            child: WeatherCard(
+              title: 'Air Quality',
+              icon: const Icon(Icons.blur_on, color: Colors.white, size: 16),
+              info: 'See more',
+              customChild: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    airQuality,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  const _ProgressBar(progress: 0.1),
+                  const Spacer(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.0,
+            children: [
+              WeatherCard(
+                title: 'UV Index',
+                icon: const Icon(Icons.wb_sunny_outlined, color: Colors.white, size: 16),
+                info: 'Moderate',
+                customChild: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      uvIndex,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    const _ProgressBar(progress: 0.4),
+                    const Spacer(),
+                  ],
+                ),
+              ),
+              WeatherCard(
+                title: 'Sunrise',
+                icon: const Icon(Icons.wb_twilight, color: Colors.white, size: 16),
+                value: sunrise,
+                info: 'Sunset: 7:25PM',
+              ),
+              WeatherCard(
+                title: 'Wind',
+                icon: const Icon(Icons.air, color: Colors.white, size: 16),
+                value: windSpeed,
+                info: 'Direction: West',
+              ),
+              WeatherCard(
+                title: 'Rainfall',
+                icon: const Icon(Icons.water_drop_outlined, color: Colors.white, size: 16),
+                value: rainFall,
+                info: '1.2 mm expected in next 24h.',
+              ),
+              WeatherCard(
+                title: 'Feels Like',
+                icon: const Icon(Icons.thermostat_outlined, color: Colors.white, size: 16),
+                value: '$feelsLike°',
+                info: 'Similar to the actual temperature.',
+              ),
+              WeatherCard(
+                title: 'Humidity',
+                icon: const Icon(Icons.water, color: Colors.white, size: 16),
+                value: '$humidity%',
+                info: 'The dew point is 17 right now.',
+              ),
+              WeatherCard(
+                title: 'Visibility',
+                icon: const Icon(Icons.visibility_outlined, color: Colors.white, size: 16),
+                value: visibility,
+                info: 'Similar to the actual temperature.',
+              ),
+              WeatherCard(
+                title: 'Pressure',
+                icon: const Icon(Icons.speed, color: Colors.white, size: 16),
+                value: pressure,
+              ),
+            ],
+          ),
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressBar extends StatelessWidget {
+  final double progress; 
+  
+  const _ProgressBar({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 10,
+      width: double.infinity,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final dotSize = 8.0;
+          final maxLeft = constraints.maxWidth - dotSize;
+          final leftPosition = maxLeft * progress.clamp(0.0, 1.0);
+          
+          return Stack(
+            alignment: Alignment.centerLeft,
+            children: [
+              Container(
+                height: 4,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF38618a),
+                      Color(0xFF8841a1),
+                      Color(0xFFd1498c),
+                      Color(0xFFe96d71),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: leftPosition,
+                child: Container(
+                  height: dotSize,
+                  width: dotSize,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        blurRadius: 4,
+                      )
+                    ]
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+      ),
+    );
+  }
+}
