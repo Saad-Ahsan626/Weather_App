@@ -69,7 +69,7 @@ class WeatherCard extends StatelessWidget {
                 ),
               ),
 
-            const Spacer(),
+            if (customChild == null) const Spacer(),
 
             if (info != null)
               Text(
