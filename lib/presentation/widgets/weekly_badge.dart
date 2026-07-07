@@ -13,7 +13,6 @@ class WeeklyBadge extends StatelessWidget {
     required this.icon,
   });
 
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
