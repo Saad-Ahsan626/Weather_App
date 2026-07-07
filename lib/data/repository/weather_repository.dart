@@ -42,6 +42,7 @@ class WeatherRepository {
           iconPath: _mapConditionToAssetPath(
             hourData['condition']['text'],
             hourData['is_day'] == 1,
+            isSmall: true,
           ),
           isActive: false,
         );
@@ -106,25 +107,23 @@ class WeatherRepository {
     );
   }
 
-  String _mapConditionToAssetPath(String condition, bool isDay) {
+  String _mapConditionToAssetPath(String condition, bool isDay, {bool isSmall = false}) {
+    final folder = isSmall ? 'assets/icons/small_icons' : 'assets/icons/big_icons';
     final lowerCondition = condition.toLowerCase();
-    if (lowerCondition.contains('rain')) {
+    
+    if (lowerCondition.contains('rain') || lowerCondition.contains('drizzle')) {
       return isDay
-          ? 'assets/icons/big_icons/Sun cloud mid rain.png'
-          : 'assets/icons/big_icons/Moon cloud mid rain.png';
-    } else if (lowerCondition.contains('cloud') ||
-        lowerCondition.contains('overcast')) {
-      return isDay
-          ? 'assets/icons/big_icons/Sun cloud fast wind.png'
-          : 'assets/icons/big_icons/Moon cloud fast wind.png';
+          ? '$folder/Sun cloud mid rain.png'
+          : '$folder/Moon cloud mid rain.png';
     } else if (lowerCondition.contains('tornado') ||
         lowerCondition.contains('storm') ||
         lowerCondition.contains('thunder')) {
-      return 'assets/icons/big_icons/Tornado.png';
+      return '$folder/Tornado.png';
     } else {
+      // Fallback mapped strictly to the existing 5 icons in the assets folder
       return isDay
-          ? 'assets/icons/big_icons/Sun cloud fast wind.png'
-          : 'assets/icons/big_icons/Moon cloud fast wind.png';
+          ? '$folder/Sun cloud angled rain.png'
+          : '$folder/Moon cloud fast wind.png';
     }
   }
 }
