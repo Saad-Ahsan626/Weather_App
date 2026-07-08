@@ -25,6 +25,24 @@ class WeatherDetails extends StatelessWidget {
     required this.pressure,
   });
 
+  double get airQualityProgress {
+    try {
+      final value = int.parse(airQuality.split('-').first);
+      return (value / 10).clamp(0.0, 1.0);
+    } catch(e) {
+      return 0.1;
+    }
+  }
+
+  double get uvProgress {
+    try {
+      final value = double.parse(uvIndex);
+      return (value / 11).clamp(0.0, 1.0);
+    } catch(e) {
+      return 0.1;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -51,7 +69,7 @@ class WeatherDetails extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  const _ProgressBar(progress: 0.1),
+                  _ProgressBar(progress: airQualityProgress),
                   const Spacer(),
                 ],
               ),
@@ -83,7 +101,7 @@ class WeatherDetails extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    const _ProgressBar(progress: 0.4),
+                    _ProgressBar(progress: uvProgress),
                     const Spacer(),
                   ],
                 ),
