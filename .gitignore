@@ -52,3 +52,6 @@ app.*.map.json
 /.metadata
 /analysis_options.yaml
 /.idea
+/UI
+/assets
+.env
