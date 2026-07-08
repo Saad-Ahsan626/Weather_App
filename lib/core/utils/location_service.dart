@@ -24,6 +24,9 @@ class LocationService {
     }
     return await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+    ).timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => throw Exception('Location timeout'),
     );
   }
 }
