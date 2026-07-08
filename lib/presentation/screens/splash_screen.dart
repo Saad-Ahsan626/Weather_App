@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController = AnimationController(
     vsync: this,
@@ -32,13 +35,35 @@ class _SplashScreenState extends State<SplashScreen>
   void initState() {
     super.initState();
     _animationController.forward();
-    _navigateToHomeScreen();
+    _initializeApp();
   }
 
-  Future<void> _navigateToHomeScreen() async {
-    await Future.delayed(const Duration(seconds: 4));
+  Future<void> _initializeApp() async {
+    final minDelay = Future.delayed(const Duration(seconds: 3));
+    // Fetch location and weather by waiting for the provider to initialize
+    try {
+      await ref.read(weatherViewModelProvider.future);
+    } catch (_) {
+      // Ignored, handled by AsyncValue state
+    }
+
+    await minDelay;
+
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/home_screen');
+
+    final weatherState = ref.read(weatherViewModelProvider);
+    double outdoorTemp = 24.0;
+
+    weatherState.whenData((weather) {
+      outdoorTemp = weather.temperature;
+    });
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomTempScreen(outdoorTemp: outdoorTemp),
+      ),
+    );
   }
 
   @override
