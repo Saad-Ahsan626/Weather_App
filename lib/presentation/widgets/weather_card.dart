@@ -60,12 +60,16 @@ class WeatherCard extends StatelessWidget {
             if (customChild != null)
               Expanded(child: customChild!)
             else if (value != null)
-              Text(
-                value!,
-                style: const TextStyle(
-                  color: AppColors.textWhite,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value!,
+                  style: const TextStyle(
+                    color: AppColors.textWhite,
+                    fontSize: 34,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
 
