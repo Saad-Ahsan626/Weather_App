@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:sleek_circular_slider/sleek_circular_slider.dart';
 
 class RoomTempScreen extends ConsumerStatefulWidget {
   final double outdoorTemp;
@@ -70,21 +71,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          DropdownButtonFormField<String>(
-                            dropdownColor: AppColors.secondaryPurple,
-                            initialValue: _roomSize,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: _inputDecoration(),
-                            items: ['Small', 'Medium', 'Large']
-                                .map(
-                                  (e) => DropdownMenuItem(
-                                    value: e,
-                                    child: Text(e),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _roomSize = val!),
+                          AnimatedChoiceRow(
+                            items: const ['Small', 'Medium', 'Large'],
+                            selectedValue: _roomSize,
+                            onChanged: (val) => setState(() => _roomSize = val),
                           ),
                         ],
                       ),
@@ -103,21 +93,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          DropdownButtonFormField<String>(
-                            dropdownColor: AppColors.secondaryPurple,
-                            initialValue: _sunlight,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: _inputDecoration(),
-                            items: ['Direct Sun', 'Shaded', 'Night']
-                                .map(
-                                  (e) => DropdownMenuItem(
-                                    value: e,
-                                    child: Text(e),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _sunlight = val!),
+                          AnimatedChoiceRow(
+                            items: const ['Direct Sun', 'Shaded', 'Night'],
+                            selectedValue: _sunlight,
+                            onChanged: (val) => setState(() => _sunlight = val),
                           ),
                         ],
                       ),
@@ -136,22 +115,12 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          DropdownButtonFormField<String>(
-                            dropdownColor: AppColors.secondaryPurple,
-                            initialValue: _climateSystem,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: _inputDecoration(),
-                            items: ['Air Conditioner', 'Heater', 'None']
-                                .map(
-                                  (e) => DropdownMenuItem(
-                                    value: e,
-                                    child: Text(e),
-                                  ),
-                                )
-                                .toList(),
+                          AnimatedChoiceRow(
+                            items: const ['Air Conditioner', 'Heater', 'None'],
+                            selectedValue: _climateSystem,
                             onChanged: (val) {
                               setState(() {
-                                _climateSystem = val!;
+                                _climateSystem = val;
                                 if (_climateSystem == 'Air Conditioner') {
                                   _targetTemp = _targetTemp.clamp(16.0, 30.0);
                                 } else if (_climateSystem == 'Heater') {
@@ -164,58 +133,38 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                       ),
                     ),
 
-                    if (_climateSystem != 'None') ...[
-                      const SizedBox(height: 16),
-                      _buildGlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Temperature: ${_targetTemp.round()}°C',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 500),
+                      switchInCurve: Curves.easeOutBack,
+                      switchOutCurve: Curves.easeIn,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0.0, 0.2),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: _climateSystem == 'None'
+                          ? const SizedBox.shrink(key: ValueKey('None'))
+                          : Padding(
+                              key: ValueKey(_climateSystem),
+                              padding: const EdgeInsets.only(top: 16.0),
+                              child: ThermostatMockup(
+                                climateSystem: _climateSystem,
+                                targetTemp: _targetTemp,
+                                runtime: _runtime,
+                                onTempChanged: (val) =>
+                                    setState(() => _targetTemp = val),
+                                onRuntimeChanged: (val) =>
+                                    setState(() => _runtime = val),
                               ),
                             ),
-                            Slider(
-                              value: _targetTemp,
-                              min: _climateSystem == 'Air Conditioner'
-                                  ? 16.0
-                                  : 10.0,
-                              max: 30.0,
-                              divisions: _climateSystem == 'Air Conditioner'
-                                  ? 14
-                                  : 20,
-                              activeColor: _climateSystem == 'Air Conditioner'
-                                  ? Colors.blueAccent
-                                  : Colors.orangeAccent,
-                              onChanged: (val) =>
-                                  setState(() => _targetTemp = val),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Runtime: ${_runtime.round()} mins',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Slider(
-                              value: _runtime,
-                              min: 0.0,
-                              max: 120.0,
-                              divisions: 24,
-                              activeColor: Colors.white,
-                              onChanged: (val) =>
-                                  setState(() => _runtime = val),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-
+                    ),
                     const SizedBox(height: 32),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
@@ -286,6 +235,185 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
         borderRadius: BorderRadius.circular(12),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    );
+  }
+}
+
+class AnimatedChoiceRow extends StatelessWidget {
+  final List<String> items;
+  final String selectedValue;
+  final ValueChanged<String> onChanged;
+
+  const AnimatedChoiceRow({
+    super.key,
+    required this.items,
+    required this.selectedValue,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: items.map((item) {
+        final isSelected = item == selectedValue;
+        return GestureDetector(
+          onTap: () => onChanged(item),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? AppColors.primaryPurple
+                  : Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isSelected
+                    ? Colors.transparent
+                    : Colors.white.withValues(alpha: 0.3),
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : [],
+            ),
+            child: Text(
+              item,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.white70,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class ThermostatMockup extends StatelessWidget {
+  final String climateSystem;
+  final double targetTemp;
+  final double runtime;
+  final ValueChanged<double> onTempChanged;
+  final ValueChanged<double> onRuntimeChanged;
+
+  const ThermostatMockup({
+    super.key,
+    required this.climateSystem,
+    required this.targetTemp,
+    required this.runtime,
+    required this.onTempChanged,
+    required this.onRuntimeChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (climateSystem == 'None') return const SizedBox.shrink();
+
+    final isAC = climateSystem == 'Air Conditioner';
+    final colors = isAC
+        ? [Colors.cyanAccent, Colors.blueAccent]
+        : [Colors.orangeAccent, Colors.deepOrange];
+
+    final icon = isAC ? Icons.ac_unit : Icons.local_fire_department;
+    final minTemp = isAC ? 16.0 : 10.0;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: colors.first, size: 28),
+                  const SizedBox(width: 8),
+                  Text(
+                    climateSystem,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              SleekCircularSlider(
+                min: minTemp,
+                max: 30.0,
+                initialValue: targetTemp,
+                appearance: CircularSliderAppearance(
+                  size: 200,
+                  customWidths: CustomSliderWidths(
+                    trackWidth: 10,
+                    progressBarWidth: 15,
+                    handlerSize: 12,
+                  ),
+                  customColors: CustomSliderColors(
+                    trackColor: Colors.white.withValues(alpha: 0.1),
+                    progressBarColors: colors,
+                    hideShadow: true,
+                    dotColor: Colors.white,
+                  ),
+                  infoProperties: InfoProperties(
+                    mainLabelStyle: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 48,
+                      fontWeight: FontWeight.w200,
+                    ),
+                    modifier: (double value) {
+                      return '${value.round()}°';
+                    },
+                  ),
+                ),
+                onChange: onTempChanged,
+              ),
+              const SizedBox(height: 32),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Runtime: ${runtime.round()} mins',
+                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  ),
+                  SliderTheme(
+                    data: SliderThemeData(
+                      activeTrackColor: colors.first,
+                      inactiveTrackColor: Colors.white.withValues(alpha: 0.1),
+                      thumbColor: Colors.white,
+                      overlayColor: colors.first.withValues(alpha: 0.2),
+                    ),
+                    child: Slider(
+                      value: runtime,
+                      min: 0,
+                      max: 120,
+                      divisions: 24,
+                      onChanged: onRuntimeChanged,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
