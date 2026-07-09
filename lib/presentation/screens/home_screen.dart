@@ -38,47 +38,47 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           Positioned(
-            top: 0,
+            top: MediaQuery.sizeOf(context).height * 0.06,
             left: 0,
             right: 0,
             child: SafeArea(
               bottom: false,
               child: Consumer(
                 builder: (context, ref, child) {
-                final weatherState = ref.watch(weatherViewModelProvider);
+                  final weatherState = ref.watch(weatherViewModelProvider);
 
-                return weatherState.when(
-                  loading: () => const SizedBox(
-                    height: 200,
-                    child: Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    ),
-                  ),
-                  error: (err, stack) => const SizedBox(
-                    height: 200,
-                    child: Center(
-                      child: Text(
-                        'Error',
-                        style: TextStyle(color: Colors.white),
+                  return weatherState.when(
+                    loading: () => const SizedBox(
+                      height: 200,
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.white),
                       ),
                     ),
-                  ),
-                  data: (weather) => CityDataCard(
-                    cityName: weather.cityName,
-                    temperature: weather.temperature.round().toString(),
-                    weatherCondition: weather.weatherCondition,
-                    highTemp: weather.highTemp.round().toString(),
-                    lowTemp: weather.lowTemp.round().toString(),
-                  ),
-                );
-              },
-            ),
+                    error: (err, stack) => const SizedBox(
+                      height: 200,
+                      child: Center(
+                        child: Text(
+                          'Error',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                    data: (weather) => CityDataCard(
+                      cityName: weather.cityName,
+                      temperature: weather.temperature.round().toString(),
+                      weatherCondition: weather.weatherCondition,
+                      highTemp: weather.highTemp.round().toString(),
+                      lowTemp: weather.lowTemp.round().toString(),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
 
           DraggableScrollableSheet(
-            initialChildSize: 0.32,
-            minChildSize: 0.32,
+            initialChildSize: 0.42,
+            minChildSize: 0.42,
             maxChildSize: 0.75,
             builder: (context, scrollController) {
               return ClipRRect(
@@ -141,19 +141,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   );
                                 },
-                                data: (weather) => RefreshIndicator(
-                                  onRefresh: () async {
-                                    final currentWeather = ref.read(weatherViewModelProvider).value;
-                                    if (currentWeather != null) {
-                                      await ref.read(weatherViewModelProvider.notifier).fetchWeatherForCity(currentWeather.cityName);
-                                    }
-                                  },
-                                  child: SingleChildScrollView(
-                                    controller: scrollController,
-                                    physics: const AlwaysScrollableScrollPhysics(),
-                                    child: Column(
-                                      children: [
-                                        const SizedBox(height: 12),
+                                data: (weather) => SingleChildScrollView(
+                                  controller: scrollController,
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  child: Column(
+                                    children: [
+                                      const SizedBox(height: 12),
                                       Container(
                                         height: 5,
                                         width: 50,
@@ -317,15 +311,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ],
                                   ),
                                 ),
-                                ),
                               );
                             },
                           ),
                         ),
-                        const SafeArea(
-                          top: false,
-                          child: CustomBottomNav(),
-                        ),
+                        const SafeArea(top: false, child: CustomBottomNav()),
                       ],
                     ),
                   ),
