@@ -3,6 +3,7 @@ import 'package:weather_app/presentation/screens/home_screen.dart';
 import 'package:weather_app/presentation/screens/splash_screen.dart';
 
 class RoutesName {
+  static const String initial = '/';
   static const String splashScreen = '/splash_screen';
   static const String homeScreen = '/home_screen';
 }
@@ -10,6 +11,7 @@ class RoutesName {
 class Routes {
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case RoutesName.initial:
       case RoutesName.splashScreen:
         return MaterialPageRoute(builder: (_) => const SplashScreen());
 
