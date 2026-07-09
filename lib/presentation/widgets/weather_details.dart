@@ -29,7 +29,7 @@ class WeatherDetails extends StatelessWidget {
     try {
       final value = int.parse(airQuality.split('-').first);
       return (value / 10).clamp(0.0, 1.0);
-    } catch(e) {
+    } catch (e) {
       return 0.1;
     }
   }
@@ -38,7 +38,7 @@ class WeatherDetails extends StatelessWidget {
     try {
       final value = double.parse(uvIndex);
       return (value / 11).clamp(0.0, 1.0);
-    } catch(e) {
+    } catch (e) {
       return 0.1;
     }
   }
@@ -83,11 +83,15 @@ class WeatherDetails extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.0,
+            childAspectRatio: 0.85,
             children: [
               WeatherCard(
                 title: 'UV Index',
-                icon: const Icon(Icons.wb_sunny_outlined, color: Colors.white, size: 16),
+                icon: const Icon(
+                  Icons.wb_sunny_outlined,
+                  color: Colors.white,
+                  size: 16,
+                ),
                 info: 'Moderate',
                 customChild: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,7 +112,11 @@ class WeatherDetails extends StatelessWidget {
               ),
               WeatherCard(
                 title: 'Sunrise',
-                icon: const Icon(Icons.wb_twilight, color: Colors.white, size: 16),
+                icon: const Icon(
+                  Icons.wb_twilight,
+                  color: Colors.white,
+                  size: 16,
+                ),
                 value: sunrise,
                 info: 'Sunset: 7:25PM',
               ),
@@ -120,13 +128,21 @@ class WeatherDetails extends StatelessWidget {
               ),
               WeatherCard(
                 title: 'Rainfall',
-                icon: const Icon(Icons.water_drop_outlined, color: Colors.white, size: 16),
+                icon: const Icon(
+                  Icons.water_drop_outlined,
+                  color: Colors.white,
+                  size: 16,
+                ),
                 value: rainFall,
                 info: '1.2 mm expected in next 24h.',
               ),
               WeatherCard(
                 title: 'Feels Like',
-                icon: const Icon(Icons.thermostat_outlined, color: Colors.white, size: 16),
+                icon: const Icon(
+                  Icons.thermostat_outlined,
+                  color: Colors.white,
+                  size: 16,
+                ),
                 value: '$feelsLike°',
                 info: 'Similar to the actual temperature.',
               ),
@@ -138,7 +154,11 @@ class WeatherDetails extends StatelessWidget {
               ),
               WeatherCard(
                 title: 'Visibility',
-                icon: const Icon(Icons.visibility_outlined, color: Colors.white, size: 16),
+                icon: const Icon(
+                  Icons.visibility_outlined,
+                  color: Colors.white,
+                  size: 16,
+                ),
                 value: visibility,
                 info: 'Similar to the actual temperature.',
               ),
@@ -157,8 +177,8 @@ class WeatherDetails extends StatelessWidget {
 }
 
 class _ProgressBar extends StatelessWidget {
-  final double progress; 
-  
+  final double progress;
+
   const _ProgressBar({required this.progress});
 
   @override
@@ -171,7 +191,7 @@ class _ProgressBar extends StatelessWidget {
           final dotSize = 8.0;
           final maxLeft = constraints.maxWidth - dotSize;
           final leftPosition = maxLeft * progress.clamp(0.0, 1.0);
-          
+
           return Stack(
             alignment: Alignment.centerLeft,
             children: [
@@ -204,14 +224,14 @@ class _ProgressBar extends StatelessWidget {
                       BoxShadow(
                         color: Colors.white.withValues(alpha: 0.8),
                         blurRadius: 4,
-                      )
-                    ]
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           );
-        }
+        },
       ),
     );
   }
