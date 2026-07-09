@@ -18,7 +18,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
   String _sunlight = 'Shaded';
   String _climateSystem = 'None';
   double _targetTemp = 24.0;
-  double _runtime = 0.0;
+  TimeOfDay? _startTime;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +27,12 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
       extendBody: true,
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Room Temperature Calculator',
-          style: TextStyle(color: Colors.white),
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Room Temperature Calculator',
+            style: TextStyle(color: Colors.white),
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -48,8 +51,8 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
             ),
             Positioned.fill(
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                child: Container(color: Colors.black.withValues(alpha: 0.3)),
+                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                child: Container(color: Colors.black.withValues(alpha: 0.25)),
               ),
             ),
             SafeArea(
@@ -157,11 +160,18 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               child: ThermostatMockup(
                                 climateSystem: _climateSystem,
                                 targetTemp: _targetTemp,
-                                runtime: _runtime,
+                                startTime: _startTime,
                                 onTempChanged: (val) =>
                                     setState(() => _targetTemp = val),
-                                onRuntimeChanged: (val) =>
-                                    setState(() => _runtime = val),
+                                onSelectTime: () async {
+                                  final time = await showTimePicker(
+                                    context: context,
+                                    initialTime: _startTime ?? TimeOfDay.now(),
+                                  );
+                                  if (time != null) {
+                                    setState(() => _startTime = time);
+                                  }
+                                },
                               ),
                             ),
                     ),
@@ -175,6 +185,17 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                         ),
                       ),
                       onPressed: () {
+                        double calculatedRuntime = 0.0;
+                        if (_startTime != null) {
+                          final now = TimeOfDay.now();
+                          int currentMinutes = now.hour * 60 + now.minute;
+                          int startMinutes =
+                              _startTime!.hour * 60 + _startTime!.minute;
+                          int diff = currentMinutes - startMinutes;
+                          if (diff < 0) diff += 24 * 60;
+                          calculatedRuntime = diff.toDouble();
+                        }
+
                         ref
                             .read(roomTempViewModelProvider.notifier)
                             .calculateRoomTemp(
@@ -183,7 +204,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               sunlight: _sunlight,
                               climateSystem: _climateSystem,
                               targetTemp: _targetTemp,
-                              runtime: _runtime,
+                              runtime: calculatedRuntime,
                             );
                         Navigator.pushReplacementNamed(context, '/home_screen');
                       },
@@ -301,17 +322,17 @@ class AnimatedChoiceRow extends StatelessWidget {
 class ThermostatMockup extends StatelessWidget {
   final String climateSystem;
   final double targetTemp;
-  final double runtime;
+  final TimeOfDay? startTime;
   final ValueChanged<double> onTempChanged;
-  final ValueChanged<double> onRuntimeChanged;
+  final VoidCallback onSelectTime;
 
   const ThermostatMockup({
     super.key,
     required this.climateSystem,
     required this.targetTemp,
-    required this.runtime,
+    required this.startTime,
     required this.onTempChanged,
-    required this.onRuntimeChanged,
+    required this.onSelectTime,
   });
 
   @override
@@ -389,23 +410,42 @@ class ThermostatMockup extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Runtime: ${runtime.round()} mins',
-                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  const Text(
+                    'When was it turned on?',
+                    style: TextStyle(color: Colors.white70, fontSize: 16),
                   ),
-                  SliderTheme(
-                    data: SliderThemeData(
-                      activeTrackColor: colors.first,
-                      inactiveTrackColor: Colors.white.withValues(alpha: 0.1),
-                      thumbColor: Colors.white,
-                      overlayColor: colors.first.withValues(alpha: 0.2),
-                    ),
-                    child: Slider(
-                      value: runtime,
-                      min: 0,
-                      max: 120,
-                      divisions: 24,
-                      onChanged: onRuntimeChanged,
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: onSelectTime,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            startTime != null
+                                ? startTime!.format(context)
+                                : 'Select Start Time',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Icon(Icons.access_time, color: colors.first),
+                        ],
+                      ),
                     ),
                   ),
                 ],
