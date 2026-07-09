@@ -100,7 +100,14 @@ class CityListScreen extends ConsumerWidget {
                                         MainAxisAlignment.spaceBetween,
                                     children: [
                                       Text(
-                                        city,
+                                        city
+                                            .split(' ')
+                                            .map(
+                                              (word) => word.isEmpty
+                                                  ? ''
+                                                  : '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+                                            )
+                                            .join(' '),
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 20,
