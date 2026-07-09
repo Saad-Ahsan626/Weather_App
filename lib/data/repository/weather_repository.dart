@@ -107,10 +107,16 @@ class WeatherRepository {
     );
   }
 
-  String _mapConditionToAssetPath(String condition, bool isDay, {bool isSmall = false}) {
-    final folder = isSmall ? 'assets/icons/small_icons' : 'assets/icons/big_icons';
+  String _mapConditionToAssetPath(
+    String condition,
+    bool isDay, {
+    bool isSmall = false,
+  }) {
+    final folder = isSmall
+        ? 'assets/icons/small_icons'
+        : 'assets/icons/big_icons';
     final lowerCondition = condition.toLowerCase();
-    
+
     if (lowerCondition.contains('rain') || lowerCondition.contains('drizzle')) {
       return isDay
           ? '$folder/Sun cloud mid rain.png'
@@ -120,7 +126,6 @@ class WeatherRepository {
         lowerCondition.contains('thunder')) {
       return '$folder/Tornado.png';
     } else {
-      // Fallback mapped strictly to the existing 5 icons in the assets folder
       return isDay
           ? '$folder/Sun cloud angled rain.png'
           : '$folder/Moon cloud fast wind.png';
