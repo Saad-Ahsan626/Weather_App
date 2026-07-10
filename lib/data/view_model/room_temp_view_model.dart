@@ -1,55 +1,33 @@
-import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weather_app/core/utils/room_thermal_model.dart';
 
-class RoomTempViewModel extends Notifier<double?> {
+/// Holds the most recent room temperature estimate (or `null` before the user
+/// has run a calculation). The physics lives in [RoomThermalModel]; this
+/// notifier is just the Riverpod adapter around it.
+class RoomTempViewModel extends Notifier<RoomTempEstimate?> {
   @override
-  double? build() {
-    return null;
-  }
+  RoomTempEstimate? build() => null;
 
   void calculateRoomTemp({
-    required double outdoorTemp,
+    required OutdoorConditions outdoor,
     required String roomSize,
     required String sunlight,
     required String climateSystem,
     double targetTemp = 24.0,
-    double runtime = 0.0,
+    double runtimeMinutes = 60.0,
   }) {
-    double deltaLoad = 0.0;
-    if (sunlight == 'Direct Sun') {
-      deltaLoad = 2.0;
-    } else if (sunlight == 'Shaded') {
-      deltaLoad = 0.5;
-    } else if (sunlight == 'Night') {
-      deltaLoad = 0.0;
-    }
-
-    double naturalTemp = outdoorTemp + deltaLoad;
-
-    if (climateSystem == 'None') {
-      state = double.parse(naturalTemp.toStringAsFixed(1));
-      return;
-    }
-
-    double balanceTemp = targetTemp + deltaLoad;
-
-    double k = 0.025;
-    if (roomSize == 'Small')
-      k = 0.04;
-    else if (roomSize == 'Medium')
-      k = 0.025;
-    else if (roomSize == 'Large')
-      k = 0.015;
-
-    double finalTemp =
-        balanceTemp + (naturalTemp - balanceTemp) * math.exp(-k * runtime);
-
-    state = double.parse(finalTemp.toStringAsFixed(1));
+    state = RoomThermalModel.estimate(
+      outdoor: outdoor,
+      roomSize: roomSizeFromLabel(roomSize),
+      sunlight: sunlightFromLabel(sunlight),
+      system: climateSystemFromLabel(climateSystem),
+      targetTemp: targetTemp,
+      runtimeMinutes: runtimeMinutes,
+    );
   }
 }
 
-final roomTempViewModelProvider = NotifierProvider<RoomTempViewModel, double?>(
-  () {
-    return RoomTempViewModel();
-  },
-);
+final roomTempViewModelProvider =
+    NotifierProvider<RoomTempViewModel, RoomTempEstimate?>(() {
+      return RoomTempViewModel();
+    });

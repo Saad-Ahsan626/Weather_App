@@ -1,13 +1,18 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/room_thermal_model.dart';
+import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
 
 class RoomTempScreen extends ConsumerStatefulWidget {
-  final double outdoorTemp;
-  const RoomTempScreen({super.key, required this.outdoorTemp});
+  final OutdoorConditions outdoor;
+  const RoomTempScreen({super.key, required this.outdoor});
 
   @override
   ConsumerState<RoomTempScreen> createState() => _RoomTempScreenState();
@@ -30,7 +35,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
         title: const FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            'Room Temperature Calculator',
+            AppStrings.roomTempTitle,
             style: TextStyle(color: Colors.white),
           ),
         ),
@@ -57,89 +62,44 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
             ),
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(AppSpacing.xxl),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _buildGlassCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Room Size',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          AnimatedChoiceRow(
-                            items: const ['Small', 'Medium', 'Large'],
-                            selectedValue: _roomSize,
-                            onChanged: (val) => setState(() => _roomSize = val),
-                          ),
-                        ],
-                      ),
+                    _buildChoiceSection(
+                      label: AppStrings.roomSizeLabel,
+                      items: AppStrings.roomSizes,
+                      selectedValue: _roomSize,
+                      onChanged: (val) => setState(() => _roomSize = val),
                     ),
-                    const SizedBox(height: 16),
-                    _buildGlassCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Sunlight Exposure',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          AnimatedChoiceRow(
-                            items: const ['Direct Sun', 'Shaded', 'Night'],
-                            selectedValue: _sunlight,
-                            onChanged: (val) => setState(() => _sunlight = val),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildChoiceSection(
+                      label: AppStrings.sunlightLabel,
+                      items: AppStrings.sunlightOptions,
+                      selectedValue: _sunlight,
+                      onChanged: (val) => setState(() => _sunlight = val),
                     ),
-                    const SizedBox(height: 16),
-                    _buildGlassCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Heating/Cooling',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          AnimatedChoiceRow(
-                            items: const ['Air Conditioner', 'Heater', 'None'],
-                            selectedValue: _climateSystem,
-                            onChanged: (val) {
-                              setState(() {
-                                _climateSystem = val;
-                                if (_climateSystem == 'Air Conditioner') {
-                                  _targetTemp = _targetTemp.clamp(16.0, 30.0);
-                                } else if (_climateSystem == 'Heater') {
-                                  _targetTemp = _targetTemp.clamp(10.0, 30.0);
-                                }
-                              });
-                            },
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildChoiceSection(
+                      label: AppStrings.climateLabel,
+                      items: AppStrings.climateOptions,
+                      selectedValue: _climateSystem,
+                      onChanged: (val) {
+                        setState(() {
+                          _climateSystem = val;
+                          if (_climateSystem == 'Air Conditioner') {
+                            _targetTemp = _targetTemp.clamp(16.0, 30.0);
+                          } else if (_climateSystem == 'Heater') {
+                            _targetTemp = _targetTemp.clamp(10.0, 30.0);
+                          }
+                        });
+                      },
                     ),
 
                     AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 500),
-                      switchInCurve: Curves.easeOutBack,
-                      switchOutCurve: Curves.easeIn,
+                      duration: AppDurations.medium,
+                      switchInCurve: AppDurations.emphasizedIn,
+                      switchOutCurve: AppDurations.emphasizedOut,
                       transitionBuilder: (child, animation) {
                         return FadeTransition(
                           opacity: animation,
@@ -175,21 +135,27 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               ),
                             ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppSpacing.xxxl),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.accentPurple,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.lg,
+                        ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppRadii.md),
                         ),
                       ),
                       onPressed: () {
-                        double calculatedRuntime = 0.0;
+                        // Assume the system has been running ~1 hour when the
+                        // user hasn't specified a start time, so AC/Heater still
+                        // show a meaningful (and distinct) effect.
+                        double calculatedRuntime = 60.0;
                         if (_startTime != null) {
                           final now = TimeOfDay.now();
-                          int currentMinutes = now.hour * 60 + now.minute;
-                          int startMinutes =
+                          final int currentMinutes =
+                              now.hour * 60 + now.minute;
+                          final int startMinutes =
                               _startTime!.hour * 60 + _startTime!.minute;
                           int diff = currentMinutes - startMinutes;
                           if (diff < 0) diff += 24 * 60;
@@ -199,17 +165,20 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                         ref
                             .read(roomTempViewModelProvider.notifier)
                             .calculateRoomTemp(
-                              outdoorTemp: widget.outdoorTemp,
+                              outdoor: widget.outdoor,
                               roomSize: _roomSize,
                               sunlight: _sunlight,
                               climateSystem: _climateSystem,
                               targetTemp: _targetTemp,
-                              runtime: calculatedRuntime,
+                              runtimeMinutes: calculatedRuntime,
                             );
-                        Navigator.pushReplacementNamed(context, '/home_screen');
+                        Navigator.pushReplacementNamed(
+                          context,
+                          RoutesName.homeScreen,
+                        );
                       },
                       child: const Text(
-                        'Calculate Indoor Temp',
+                        AppStrings.calculateButton,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -227,35 +196,34 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
     );
   }
 
-  Widget _buildGlassCard({required Widget child}) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+  /// A labeled glass card wrapping a row of selectable chips. Replaces three
+  /// near-identical inline blocks for room size, sunlight, and climate system.
+  Widget _buildChoiceSection({
+    required String label,
+    required List<String> items,
+    required String selectedValue,
+    required ValueChanged<String> onChanged,
+  }) {
+    return GlassContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-          child: child,
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          AnimatedChoiceRow(
+            items: items,
+            selectedValue: selectedValue,
+            onChanged: onChanged,
+          ),
+        ],
       ),
-    );
-  }
-
-  InputDecoration _inputDecoration() {
-    return InputDecoration(
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.white),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     );
   }
 }
@@ -282,14 +250,17 @@ class AnimatedChoiceRow extends StatelessWidget {
         return GestureDetector(
           onTap: () => onChanged(item),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: AppDurations.fast,
             curve: Curves.easeInOut,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
             decoration: BoxDecoration(
               color: isSelected
                   ? AppColors.primaryPurple
                   : Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadii.md),
               border: Border.all(
                 color: isSelected
                     ? Colors.transparent
@@ -347,19 +318,11 @@ class ThermostatMockup extends StatelessWidget {
     final icon = isAC ? Icons.ac_unit : Icons.local_fire_department;
     final minTemp = isAC ? 16.0 : 10.0;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-          ),
-          child: Column(
-            children: [
+    return GlassContainer(
+      borderRadius: AppRadii.xl,
+      padding: const EdgeInsets.all(AppSpacing.xxl),
+      child: Column(
+        children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -411,21 +374,21 @@ class ThermostatMockup extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'When was it turned on?',
+                    AppStrings.turnedOnPrompt,
                     style: TextStyle(color: Colors.white70, fontSize: 16),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.sm),
                   InkWell(
                     onTap: onSelectTime,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadii.sm),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadii.sm),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.3),
                         ),
@@ -436,7 +399,7 @@ class ThermostatMockup extends StatelessWidget {
                           Text(
                             startTime != null
                                 ? startTime!.format(context)
-                                : 'Select Start Time',
+                                : AppStrings.selectStartTime,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -452,8 +415,6 @@ class ThermostatMockup extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 }

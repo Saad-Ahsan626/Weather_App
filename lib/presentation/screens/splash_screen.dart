@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 
@@ -15,7 +18,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animationController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1500),
+    duration: AppDurations.splash,
   );
 
   late final Animation<double> _fadeAnimation =
@@ -52,16 +55,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (!mounted) return;
 
     final weatherState = ref.read(weatherViewModelProvider);
-    double outdoorTemp = 24.0;
+    // Sensible fallback if the weather fetch failed; the model treats a missing
+    // high/low (0) as "no daily range known" and leans on the current temp.
+    var outdoor = const OutdoorConditions(currentTemp: 24.0);
 
     weatherState.whenData((weather) {
-      outdoorTemp = weather.temperature;
+      outdoor = OutdoorConditions(
+        currentTemp: weather.temperature,
+        highTemp: weather.highTemp,
+        lowTemp: weather.lowTemp,
+        uvIndex: weather.uvIndex,
+        windSpeedKph: weather.windSpeed,
+      );
     });
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => RoomTempScreen(outdoorTemp: outdoorTemp),
+        builder: (_) => RoomTempScreen(outdoor: outdoor),
       ),
     );
   }
@@ -106,7 +117,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     ),
 
                     const Text(
-                      'Room',
+                      AppStrings.appNameLine1,
                       style: TextStyle(
                         color: AppColors.textWhite,
                         fontSize: 48,
@@ -115,7 +126,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       ),
                     ),
                     const Text(
-                      'Temperature',
+                      AppStrings.appNameLine2,
                       style: TextStyle(
                         color: Color(0xFFD6A5F7),
                         fontSize: 46,
@@ -124,7 +135,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       ),
                     ),
                     const Text(
-                      'App',
+                      AppStrings.appNameLine3,
                       style: TextStyle(
                         color: AppColors.textWhite,
                         fontSize: 36,
@@ -132,9 +143,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         height: 1.3,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.lg),
                     Text(
-                      'Live. Local. Comfortable.',
+                      AppStrings.appTagline,
                       style: TextStyle(
                         color: AppColors.textWhite.withValues(alpha: 0.9),
                         fontSize: 18,
