@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
+import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/hourly_badge.dart';
 import 'package:weather_app/presentation/widgets/weekly_badge.dart';
 import 'package:weather_app/presentation/widgets/custom_bottom_nav.dart';
 import 'package:weather_app/presentation/widgets/weather_details.dart';
+import 'package:weather_app/presentation/widgets/weather_skeleton.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -51,19 +53,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   return weatherState.when(
                     loading: () => const SizedBox(
                       height: 200,
-                      child: Center(
-                        child: CircularProgressIndicator(color: Colors.white),
-                      ),
+                      child: Center(child: HeaderSkeleton()),
                     ),
-                    error: (err, stack) => const SizedBox(
-                      height: 200,
-                      child: Center(
-                        child: Text(
-                          'Error',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ),
-                    ),
+                    // The full error explanation lives in the sheet below; keep
+                    // this header area empty so the message isn't duplicated.
+                    error: (err, stack) => const SizedBox(height: 200),
                     data: (weather) {
                       final homeCity = ref
                           .read(weatherViewModelProvider.notifier)
@@ -115,38 +109,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               );
 
                               return weatherState.when(
-                                loading: () => const Center(
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                  ),
+                                loading: () => const SingleChildScrollView(
+                                  physics: NeverScrollableScrollPhysics(),
+                                  child: SheetSkeleton(),
                                 ),
-                                error: (err, stack) {
-                                  return Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Text(
-                                          AppStrings.genericError,
-                                          style: TextStyle(color: Colors.white),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                        TextButton(
-                                          onPressed: () {
-                                            ref.invalidate(
-                                              weatherViewModelProvider,
-                                            );
-                                          },
-                                          child: const Text(
-                                            AppStrings.retry,
-                                            style: TextStyle(
-                                              color: Colors.blueAccent,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
+                                error: (err, stack) => ErrorStateView(
+                                  error: err,
+                                  onRetry: () => ref
+                                      .read(weatherViewModelProvider.notifier)
+                                      .fetchWeatherForCurrentLocation(),
+                                ),
                                 data: (weather) => SingleChildScrollView(
                                   controller: scrollController,
                                   physics:

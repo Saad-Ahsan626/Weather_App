@@ -39,10 +39,19 @@ class CustomBottomNav extends ConsumerWidget {
               size: 28,
             ),
             tooltip: AppStrings.tooltipHome,
-            onPressed: () {
-              ref
+            onPressed: () async {
+              final error = await ref
                   .read(weatherViewModelProvider.notifier)
                   .fetchWeatherForCurrentLocation();
+              if (error != null && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(error.message),
+                    backgroundColor: Colors.redAccent,
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
             },
           ),
           GestureDetector(
@@ -145,18 +154,20 @@ class _AddCitySheetState extends ConsumerState<_AddCitySheet> {
 
     setState(() => _isLoading = true);
 
-    final success = await ref
+    final error = await ref
         .read(weatherViewModelProvider.notifier)
         .fetchWeatherForCity(city);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (success) {
+    if (error == null) {
       ref.read(savedCitiesProvider.notifier).addCity(city);
       Navigator.pop(context);
     } else {
-      _showError(AppStrings.cityNotFoundError);
+      // Show the specific reason (no network / not found / server) rather than
+      // a one-size-fits-all message.
+      _showError(error.message);
     }
   }
 

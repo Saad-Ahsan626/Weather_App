@@ -1,32 +1,36 @@
+import 'dart:async';
 import 'package:geolocator/geolocator.dart';
+import 'package:weather_app/core/error/app_exception.dart';
 
 class LocationService {
   Future<Position> getCurrentPosition() async {
-    bool serviceEnabled;
-    LocationPermission permission;
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      throw Exception('Location services are disabled.');
+      throw const LocationServicesDisabledException();
     }
 
-    permission = await Geolocator.checkPermission();
+    LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw Exception('Location permissions are denied');
-      }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      throw Exception(
-        'Location permissions are permanently denied, we cannot request permissions.',
-      );
+      throw const LocationPermissionPermanentlyDeniedException();
     }
-    return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-    ).timeout(
-      const Duration(seconds: 5),
-      onTimeout: () => throw Exception('Location timeout'),
-    );
+    if (permission == LocationPermission.denied) {
+      throw const LocationPermissionDeniedException();
+    }
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      ).timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      throw const LocationUnavailableException();
+    } catch (_) {
+      throw const LocationUnavailableException();
+    }
   }
 }

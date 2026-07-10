@@ -1,3 +1,4 @@
+import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/service/weather_api_service.dart';
 
@@ -11,8 +12,13 @@ class WeatherRepository {
     try {
       final rawData = await _apiService.fetchWeatherData(city);
       return _mapToModel(rawData);
+    } on AppException {
+      // Already typed by the service — let it flow through untouched.
+      rethrow;
     } catch (e) {
-      throw Exception('Failed to fetch weather in Repository: $e');
+      // A parsing/mapping failure means the response wasn't what we expected;
+      // surface it as a server-side problem rather than a raw exception.
+      throw const ServerException();
     }
   }
 

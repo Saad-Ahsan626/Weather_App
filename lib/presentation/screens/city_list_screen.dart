@@ -66,11 +66,22 @@ class CityListScreen extends ConsumerWidget {
                               .removeCity(city);
                         },
                         child: GestureDetector(
-                          onTap: () {
-                            ref
+                          onTap: () async {
+                            final error = await ref
                                 .read(weatherViewModelProvider.notifier)
                                 .fetchWeatherForCity(city);
-                            Navigator.pop(context);
+                            if (!context.mounted) return;
+                            if (error == null) {
+                              Navigator.pop(context);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(error.message),
+                                  backgroundColor: Colors.redAccent,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
                           },
                           child: Container(
                             margin: const EdgeInsets.only(bottom: AppSpacing.md),

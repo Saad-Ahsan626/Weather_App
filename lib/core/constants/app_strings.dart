@@ -51,4 +51,46 @@ class AppStrings {
   // Tooltips
   static const String tooltipHome = 'Return to Original Location';
   static const String tooltipSavedCities = 'View Saved Cities';
+
+  // Error states (titles + messages surfaced by AppException)
+  static const String errNetworkTitle = 'No Internet Connection';
+  static const String errNetworkMessage =
+      'Check your connection and try again.';
+
+  static const String errServerTitle = 'Weather Service Unavailable';
+  static const String errServerMessage =
+      'The weather service is having trouble right now. Please try again in a moment.';
+
+  static const String errConfigTitle = 'App Not Configured';
+  static const String errConfigMessage =
+      'The weather service key is missing. Please contact support.';
+
+  static const String errCityNotFoundTitle = 'City Not Found';
+  static const String errCityNotFoundMessage =
+      "We couldn't find that city. Check the spelling and try again.";
+
+  static const String errLocationOffTitle = 'Location Is Turned Off';
+  static const String errLocationOffMessage =
+      'Turn on location services to see weather for where you are, or search for a city.';
+
+  static const String errLocationDeniedTitle = 'Location Permission Needed';
+  static const String errLocationDeniedMessage =
+      'Allow location access to see local weather, or search for a city instead.';
+
+  static const String errLocationBlockedTitle = 'Location Access Blocked';
+  static const String errLocationBlockedMessage =
+      'Location permission is blocked. Enable it in Settings, or search for a city.';
+
+  static const String errLocationUnavailableTitle = 'Location Unavailable';
+  static const String errLocationUnavailableMessage =
+      "We couldn't determine your location. Try again, or search for a city.";
+
+  static const String errUnknownTitle = 'Something Went Wrong';
+  static const String errUnknownMessage =
+      'An unexpected error occurred. Please try again.';
+
+  // Error-state action buttons
+  static const String actionRetry = 'Try Again';
+  static const String actionOpenSettings = 'Open Settings';
+  static const String actionOpenLocationSettings = 'Open Location Settings';
 }
