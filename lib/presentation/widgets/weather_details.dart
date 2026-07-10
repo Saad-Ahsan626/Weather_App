@@ -188,7 +188,7 @@ class _ProgressBar extends StatelessWidget {
       width: double.infinity,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final dotSize = 8.0;
+          const dotSize = 8.0;
           final maxLeft = constraints.maxWidth - dotSize;
           final leftPosition = maxLeft * progress.clamp(0.0, 1.0);
 

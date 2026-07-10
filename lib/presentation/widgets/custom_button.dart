@@ -26,7 +26,7 @@ class _CustomButtonState extends State<CustomButton> {
         });
         widget.onPressed();
       },
-      child: Icon(Icons.add, color: AppColors.primaryPurple, size: 20),
+      child: const Icon(Icons.add, color: AppColors.primaryPurple, size: 20),
     );
   }
 }

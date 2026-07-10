@@ -20,8 +20,9 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
     final formattedCity = city.trim();
     if (formattedCity.isEmpty) return;
 
-    if (state.any((c) => c.toLowerCase() == formattedCity.toLowerCase()))
+    if (state.any((c) => c.toLowerCase() == formattedCity.toLowerCase())) {
       return;
+    }
 
     final newState = [...state, formattedCity];
     state = newState;

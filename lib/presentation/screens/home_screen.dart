@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/hourly_badge.dart';
@@ -63,13 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                    data: (weather) => CityDataCard(
-                      cityName: weather.cityName,
-                      temperature: weather.temperature.round().toString(),
-                      weatherCondition: weather.weatherCondition,
-                      highTemp: weather.highTemp.round().toString(),
-                      lowTemp: weather.lowTemp.round().toString(),
-                    ),
+                    data: (weather) {
+                      final homeCity = ref
+                          .read(weatherViewModelProvider.notifier)
+                          .homeCity;
+                      return CityDataCard(
+                        cityName: weather.cityName,
+                        temperature: weather.temperature.round().toString(),
+                        weatherCondition: weather.weatherCondition,
+                        highTemp: weather.highTemp.round().toString(),
+                        lowTemp: weather.lowTemp.round().toString(),
+                        isHomeCity:
+                            homeCity != null && homeCity == weather.cityName,
+                      );
+                    },
                   );
                 },
               ),
@@ -117,11 +125,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
-                                          "Oops! Something went wrong.",
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                          ),
+                                        const Text(
+                                          AppStrings.genericError,
+                                          style: TextStyle(color: Colors.white),
                                           textAlign: TextAlign.center,
                                         ),
                                         TextButton(
@@ -131,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             );
                                           },
                                           child: const Text(
-                                            'Retry',
+                                            AppStrings.retry,
                                             style: TextStyle(
                                               color: Colors.blueAccent,
                                             ),
@@ -176,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 });
                                               },
                                               child: Text(
-                                                'Hourly Forecast',
+                                                AppStrings.hourlyForecast,
                                                 style: TextStyle(
                                                   color: _isHourlySelected
                                                       ? AppColors.textWhite
@@ -198,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 });
                                               },
                                               child: Text(
-                                                'Weekly Forecast',
+                                                AppStrings.weeklyForecast,
                                                 style: TextStyle(
                                                   color: !_isHourlySelected
                                                       ? AppColors.textWhite
