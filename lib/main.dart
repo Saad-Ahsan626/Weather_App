@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:weather_app/core/theme/app_theme.dart';
+import 'package:weather_app/core/utils/routes.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-void main() {
-  runApp( const MyApp());
+Future<void> main() async {
+  await dotenv.load(fileName: ".env");
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatelessWidget {
@@ -9,7 +14,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.darkTheme,
+      initialRoute: RoutesName.initial,
+      onGenerateRoute: Routes.generateRoute,
+    );
   }
 }
-

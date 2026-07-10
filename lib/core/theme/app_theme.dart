@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
@@ -15,7 +16,26 @@ class AppTheme {
         surface: AppColors.backgroundDark,
         onSurface: AppColors.textWhite,
       ),
-      textTheme: const TextTheme(
+      textTheme: _textTheme,
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColors.textWhite),
+        titleTextStyle: _textTheme.titleMedium,
+      ),
+    );
+  }
+
+  // Single source of truth for text styling: the Figma font (Inter, BUG-001) is
+  // applied to every slot, then the app's typography scale overrides the
+  // semantic slots. Widgets that use bare `TextStyle`s still inherit Inter via
+  // the default `bodyMedium`.
+  static final TextTheme _textTheme = GoogleFonts.interTextTheme(
+    ThemeData.dark().textTheme,
+  ).merge(
+    GoogleFonts.interTextTheme(
+      const TextTheme(
         titleLarge: AppTypography.titleLarge,
         titleMedium: AppTypography.titleMedium,
         titleSmall: AppTypography.titleSmall,
@@ -25,13 +45,6 @@ class AppTheme {
         bodySmall: AppTypography.bodySmall,
         labelSmall: AppTypography.labelSmall,
       ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: IconThemeData(color: AppColors.textWhite),
-        titleTextStyle: AppTypography.titleMedium,
-      ),
-    );
-  }
+    ),
+  );
 }
