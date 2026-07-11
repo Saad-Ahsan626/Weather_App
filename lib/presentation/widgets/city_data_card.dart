@@ -3,14 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 
 class CityDataCard extends ConsumerWidget {
   final String cityName;
-  final String temperature;
+
+  /// Temperatures are passed in Celsius and formatted here in the user's chosen
+  /// unit, so all readings on the card stay consistent.
+  final double temperatureC;
   final String weatherCondition;
-  final String highTemp;
-  final String lowTemp;
+  final double highTempC;
+  final double lowTempC;
 
   /// Whether this card shows the user's current/home location. The indoor
   /// estimate is only meaningful for the home city, so it is gated on this.
@@ -21,16 +26,17 @@ class CityDataCard extends ConsumerWidget {
   const CityDataCard({
     super.key,
     required this.cityName,
-    required this.temperature,
+    required this.temperatureC,
     required this.weatherCondition,
-    required this.highTemp,
-    required this.lowTemp,
+    required this.highTempC,
+    required this.lowTempC,
     this.isHomeCity = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final indoorTemp = ref.watch(roomTempViewModelProvider)?.indoorTemp;
+    final unit = ref.watch(tempUnitProvider);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxxl),
@@ -69,7 +75,7 @@ class CityDataCard extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              '$temperature°',
+                              formatTemp(temperatureC, unit),
                               style: const TextStyle(
                                 color: AppColors.textWhite,
                                 fontSize: 40,
@@ -94,7 +100,7 @@ class CityDataCard extends ConsumerWidget {
                               ),
                             ),
                             Text(
-                              '$indoorTemp°',
+                              formatTemp(indoorTemp, unit),
                               style: const TextStyle(
                                 color: AppColors.textWhite,
                                 fontSize: 40,
@@ -107,7 +113,7 @@ class CityDataCard extends ConsumerWidget {
                       ],
                     )
                   : Text(
-                      '$temperature°',
+                      formatTemp(temperatureC, unit),
                       style: const TextStyle(
                         color: AppColors.textWhite,
                         fontSize: 40,
@@ -141,7 +147,7 @@ class CityDataCard extends ConsumerWidget {
           const SizedBox(height: 4),
 
           Text(
-            'H:$highTemp°   L:$lowTemp°',
+            'H:${formatTemp(highTempC, unit)}   L:${formatTemp(lowTempC, unit)}',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textWhite,

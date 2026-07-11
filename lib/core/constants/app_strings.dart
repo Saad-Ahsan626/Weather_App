@@ -46,7 +46,13 @@ class AppStrings {
   // Saved cities screen
   static const String savedCitiesTitle = 'Saved Cities';
   static const String noSavedCities =
-      'No saved cities yet.\nTap + on the Home Screen to add one!';
+      'No saved cities yet.\nSearch above to add one!';
+
+  // Search screen
+  static const String searchTitle = 'Weather';
+  static const String searchHint = 'Search for a city or airport';
+  static const String unitCelsius = 'Celsius (°C)';
+  static const String unitFahrenheit = 'Fahrenheit (°F)';
 
   // Tooltips
   static const String tooltipHome = 'Return to Original Location';
