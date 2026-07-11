@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/presentation/widgets/detail_graphics.dart';
 import 'package:weather_app/presentation/widgets/weather_card.dart';
 
 class WeatherDetails extends StatelessWidget {
   final String airQuality;
   final String uvIndex;
   final String sunrise;
+  final String sunset;
   final String windSpeed;
+  final int windDegree;
   final String rainFall;
   final String feelsLike;
   final String humidity;
   final String visibility;
-  final String pressure;
+  final int pressureHpa;
 
   const WeatherDetails({
     super.key,
     required this.airQuality,
     required this.uvIndex,
     required this.sunrise,
+    required this.sunset,
     required this.windSpeed,
+    required this.windDegree,
     required this.rainFall,
     required this.feelsLike,
     required this.humidity,
     required this.visibility,
-    required this.pressure,
+    required this.pressureHpa,
   });
 
   double get airQualityProgress {
@@ -117,14 +123,37 @@ class WeatherDetails extends StatelessWidget {
                   color: Colors.white,
                   size: 16,
                 ),
-                value: sunrise,
-                info: 'Sunset: 7:25PM',
+                customChild: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sunrise,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    SunriseArc(progress: sunProgress(sunrise, sunset)),
+                    const SizedBox(height: 6),
+                    Text(
+                      sunset.isEmpty ? 'Sunset: --' : 'Sunset: $sunset',
+                      style: TextStyle(
+                        color: AppColors.textWhite.withValues(alpha: 0.8),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               WeatherCard(
                 title: 'Wind',
                 icon: const Icon(Icons.air, color: Colors.white, size: 16),
-                value: windSpeed,
-                info: 'Direction: West',
+                customChild: WindCompass(
+                  speedLabel: windSpeed.replaceFirst(' ', '\n'),
+                  degree: windDegree,
+                ),
               ),
               WeatherCard(
                 title: 'Rainfall',
@@ -165,7 +194,7 @@ class WeatherDetails extends StatelessWidget {
               WeatherCard(
                 title: 'Pressure',
                 icon: const Icon(Icons.speed, color: Colors.white, size: 16),
-                value: pressure,
+                customChild: PressureGauge(pressure: pressureHpa),
               ),
             ],
           ),
