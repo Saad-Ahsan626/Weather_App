@@ -9,8 +9,10 @@ class WeatherModel {
   final String airQuality;
   final double uvIndex;
   final String sunrise;
+  final String sunset;
   final double windSpeed;
   final String windDirection;
+  final int windDegree;
   final double rainFall;
   final double feelsLike;
   final int humidity;
@@ -30,8 +32,10 @@ class WeatherModel {
     required this.airQuality,
     required this.uvIndex,
     required this.sunrise,
+    this.sunset = '',
     required this.windSpeed,
     required this.windDirection,
+    this.windDegree = 0,
     required this.rainFall,
     required this.feelsLike,
     required this.humidity,
@@ -53,8 +57,10 @@ class WeatherModel {
       airQuality: json['air_quality'] ?? '',
       uvIndex: (json['uv_index'] ?? 0.0).toDouble(),
       sunrise: json['sunrise'] ?? '',
+      sunset: json['sunset'] ?? '',
       windSpeed: (json['wind_speed'] ?? 0.0).toDouble(),
       windDirection: json['wind_direction'] ?? '',
+      windDegree: json['wind_degree'] ?? 0,
       rainFall: (json['rain_fall'] ?? 0.0).toDouble(),
       feelsLike: (json['feels_like'] ?? 0.0).toDouble(),
       humidity: json['humidity'] ?? 0,
@@ -86,8 +92,10 @@ class WeatherModel {
       'air_quality': airQuality,
       'uv_index': uvIndex,
       'sunrise': sunrise,
+      'sunset': sunset,
       'wind_speed': windSpeed,
       'wind_direction': windDirection,
+      'wind_degree': windDegree,
       'rain_fall': rainFall,
       'feels_like': feelsLike,
       'humidity': humidity,
@@ -104,6 +112,7 @@ class HourlyForecastModel {
   final String amPm;
   final double temperature;
   final String iconPath;
+  final int chanceOfRain;
   final bool isActive;
 
   HourlyForecastModel({
@@ -111,6 +120,7 @@ class HourlyForecastModel {
     required this.amPm,
     required this.temperature,
     required this.iconPath,
+    this.chanceOfRain = 0,
     this.isActive = false,
   });
 
@@ -120,6 +130,7 @@ class HourlyForecastModel {
       amPm: json['am_pm'] ?? 'AM',
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
+      chanceOfRain: json['chance_of_rain'] ?? 0,
       isActive: json['is_active'] ?? false,
     );
   }
@@ -130,6 +141,7 @@ class HourlyForecastModel {
       'am_pm': amPm,
       'temperature': temperature,
       'icon_path': iconPath,
+      'chance_of_rain': chanceOfRain,
       'is_active': isActive,
     };
   }
@@ -139,11 +151,13 @@ class WeeklyForecastModel {
   final String day;
   final double temperature;
   final String iconPath;
+  final int chanceOfRain;
 
   WeeklyForecastModel({
     required this.day,
     required this.temperature,
     required this.iconPath,
+    this.chanceOfRain = 0,
   });
 
   factory WeeklyForecastModel.fromJson(Map<String, dynamic> json) {
@@ -151,10 +165,16 @@ class WeeklyForecastModel {
       day: json['day'] ?? 'Mon',
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
+      chanceOfRain: json['chance_of_rain'] ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {'day': day, 'temperature': temperature, 'icon_path': iconPath};
+    return {
+      'day': day,
+      'temperature': temperature,
+      'icon_path': iconPath,
+      'chance_of_rain': chanceOfRain,
+    };
   }
 }

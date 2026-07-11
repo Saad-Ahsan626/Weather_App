@@ -50,6 +50,7 @@ class WeatherRepository {
             hourData['is_day'] == 1,
             isSmall: true,
           ),
+          chanceOfRain: hourData['chance_of_rain'] ?? 0,
           isActive: false,
         );
       }).toList();
@@ -70,6 +71,7 @@ class WeatherRepository {
             dayData['day']['condition']['text'],
             true,
           ),
+          chanceOfRain: dayData['day']['daily_chance_of_rain'] ?? 0,
         );
       }).toList();
     }
@@ -100,8 +102,10 @@ class WeatherRepository {
       airQuality: aqiText,
       uvIndex: (current['uv'] ?? 0.0).toDouble(),
       sunrise: todayAstro?['sunrise'] ?? '',
+      sunset: todayAstro?['sunset'] ?? '',
       windSpeed: (current['wind_kph'] ?? 0.0).toDouble(),
       windDirection: current['wind_dir'] ?? 'N',
+      windDegree: current['wind_degree'] ?? 0,
       rainFall: (current['precip_mm'] ?? 0.0).toDouble(),
       feelsLike: (current['feelslike_c'] ?? 0.0).toDouble(),
       humidity: current['humidity'] ?? 0,
