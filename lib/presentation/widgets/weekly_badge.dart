@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/presentation/widgets/hourly_badge.dart';
 
 class WeeklyBadge extends StatelessWidget {
   final String day;
   final String temperature;
   final Widget icon;
+  final int chanceOfRain;
 
   const WeeklyBadge({
     super.key,
     required this.day,
     required this.temperature,
     required this.icon,
+    this.chanceOfRain = 0,
   });
 
   @override
@@ -60,6 +63,8 @@ class WeeklyBadge extends StatelessWidget {
               child: FittedBox(fit: BoxFit.contain, child: icon),
             ),
           ),
+
+          RainChance(chance: chanceOfRain),
 
           Text(
             temperature,

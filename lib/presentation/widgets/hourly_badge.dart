@@ -6,6 +6,7 @@ class HourlyBadge extends StatelessWidget {
   final String temperature;
   final Widget icon;
   final String amPm;
+  final int chanceOfRain;
   final bool isActive;
 
   const HourlyBadge({
@@ -14,6 +15,7 @@ class HourlyBadge extends StatelessWidget {
     required this.temperature,
     required this.icon,
     required this.amPm,
+    this.chanceOfRain = 0,
     this.isActive = false,
   });
 
@@ -78,6 +80,8 @@ class HourlyBadge extends StatelessWidget {
             ),
           ),
 
+          RainChance(chance: chanceOfRain),
+
           Text(
             temperature,
             style: const TextStyle(
@@ -88,6 +92,33 @@ class HourlyBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Small precipitation-chance chip (e.g. "30%"). Renders an equally sized
+/// empty slot when [chance] is 0 so badges keep a consistent height.
+class RainChance extends StatelessWidget {
+  final int chance;
+  const RainChance({super.key, required this.chance});
+
+  @override
+  Widget build(BuildContext context) {
+    if (chance <= 0) return const SizedBox(height: 16);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.water_drop, size: 11, color: AppColors.rainBlue),
+        const SizedBox(width: 2),
+        Text(
+          '$chance%',
+          style: const TextStyle(
+            color: AppColors.rainBlue,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }
