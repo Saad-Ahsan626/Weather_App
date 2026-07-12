@@ -1,15 +1,17 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
-import 'package:weather_app/presentation/widgets/hourly_badge.dart';
-import 'package:weather_app/presentation/widgets/weekly_badge.dart';
+import 'package:weather_app/presentation/widgets/forecast_section.dart';
 import 'package:weather_app/presentation/widgets/custom_bottom_nav.dart';
+import 'package:weather_app/presentation/widgets/unit_toggle.dart';
 import 'package:weather_app/presentation/widgets/weather_details.dart';
 import 'package:weather_app/presentation/widgets/weather_skeleton.dart';
+import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -20,8 +22,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isHourlySelected = true;
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -31,13 +31,20 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Image.asset(
               'assets/images/background.png',
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.backgroundDark),
             ),
           ),
           Positioned(
             top: MediaQuery.sizeOf(context).height * 0.32,
             left: 0,
             right: 0,
-            child: Image.asset('assets/images/house.png', fit: BoxFit.cover),
+            child: Image.asset(
+              'assets/images/house.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const SizedBox.shrink(),
+            ),
           ),
 
           Positioned(
@@ -64,10 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           .homeCity;
                       return CityDataCard(
                         cityName: weather.cityName,
-                        temperature: weather.temperature.round().toString(),
+                        temperatureC: weather.temperature,
                         weatherCondition: weather.weatherCondition,
-                        highTemp: weather.highTemp.round().toString(),
-                        lowTemp: weather.lowTemp.round().toString(),
+                        highTempC: weather.highTemp,
+                        lowTempC: weather.lowTemp,
                         isHomeCity:
                             homeCity != null && homeCity == weather.cityName,
                       );
@@ -76,6 +83,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
+          ),
+
+          // °C / °F unit switch, pinned top-right.
+          const Positioned(
+            top: 0,
+            right: AppSpacing.lg,
+            child: SafeArea(bottom: false, child: UnitToggle()),
           ),
 
           DraggableScrollableSheet(
@@ -107,6 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               final weatherState = ref.watch(
                                 weatherViewModelProvider,
                               );
+                              final unit = ref.watch(tempUnitProvider);
 
                               return weatherState.when(
                                 loading: () => const SingleChildScrollView(
@@ -119,11 +134,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                       .read(weatherViewModelProvider.notifier)
                                       .fetchWeatherForCurrentLocation(),
                                 ),
-                                data: (weather) => SingleChildScrollView(
-                                  controller: scrollController,
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  child: Column(
+                                data: (weather) => RefreshIndicator(
+                                  color: Colors.white,
+                                  backgroundColor: AppColors.primaryPurple,
+                                  onRefresh: () async {
+                                    // Reload whatever city is currently shown.
+                                    final error = await ref
+                                        .read(
+                                          weatherViewModelProvider.notifier,
+                                        )
+                                        .fetchWeatherForCity(weather.cityName);
+                                    if (error != null && context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text(error.message),
+                                          backgroundColor: Colors.redAccent,
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  child: SingleChildScrollView(
+                                    controller: scrollController,
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
+                                    child: Column(
                                     children: [
                                       const SizedBox(height: 12),
                                       Container(
@@ -139,134 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 20),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 24.0,
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            GestureDetector(
-                                              onTap: () {
-                                                setState(() {
-                                                  _isHourlySelected = true;
-                                                });
-                                              },
-                                              child: Text(
-                                                AppStrings.hourlyForecast,
-                                                style: TextStyle(
-                                                  color: _isHourlySelected
-                                                      ? AppColors.textWhite
-                                                      : AppColors.textWhite
-                                                            .withValues(
-                                                              alpha: 0.6,
-                                                            ),
-                                                  fontSize: 16,
-                                                  fontWeight: _isHourlySelected
-                                                      ? FontWeight.bold
-                                                      : FontWeight.w500,
-                                                ),
-                                              ),
-                                            ),
-                                            GestureDetector(
-                                              onTap: () {
-                                                setState(() {
-                                                  _isHourlySelected = false;
-                                                });
-                                              },
-                                              child: Text(
-                                                AppStrings.weeklyForecast,
-                                                style: TextStyle(
-                                                  color: !_isHourlySelected
-                                                      ? AppColors.textWhite
-                                                      : AppColors.textWhite
-                                                            .withValues(
-                                                              alpha: 0.6,
-                                                            ),
-                                                  fontSize: 16,
-                                                  fontWeight: !_isHourlySelected
-                                                      ? FontWeight.bold
-                                                      : FontWeight.w500,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Divider(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.2,
-                                        ),
-                                        thickness: 1,
-                                      ),
-                                      const SizedBox(height: 20),
-
-                                      SizedBox(
-                                        height: 160,
-                                        child: _isHourlySelected
-                                            ? ListView.builder(
-                                                scrollDirection:
-                                                    Axis.horizontal,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 20,
-                                                    ),
-                                                itemCount: weather
-                                                    .hourlyForecast
-                                                    .length,
-                                                itemBuilder: (context, index) {
-                                                  final hourData = weather
-                                                      .hourlyForecast[index];
-                                                  return Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          right: 12.0,
-                                                        ),
-                                                    child: HourlyBadge(
-                                                      hour: hourData.hour,
-                                                      amPm: hourData.amPm,
-                                                      temperature:
-                                                          '${hourData.temperature.round()}°',
-                                                      icon: Image.asset(
-                                                        hourData.iconPath,
-                                                      ),
-                                                      isActive:
-                                                          hourData.isActive,
-                                                    ),
-                                                  );
-                                                },
-                                              )
-                                            : ListView.builder(
-                                                scrollDirection:
-                                                    Axis.horizontal,
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 20,
-                                                    ),
-                                                itemCount: weather
-                                                    .weeklyForecast
-                                                    .length,
-                                                itemBuilder: (context, index) {
-                                                  final dayData = weather
-                                                      .weeklyForecast[index];
-                                                  return Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          right: 12.0,
-                                                        ),
-                                                    child: WeeklyBadge(
-                                                      day: dayData.day,
-                                                      temperature:
-                                                          '${dayData.temperature.round()}°',
-                                                      icon: Image.asset(
-                                                        dayData.iconPath,
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                              ),
+                                      ForecastSection(
+                                        weather: weather,
+                                        unit: unit,
                                       ),
 
                                       const SizedBox(height: 20),
@@ -277,16 +187,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                             .round()
                                             .toString(),
                                         sunrise: weather.sunrise,
+                                        sunset: weather.sunset,
                                         windSpeed: '${weather.windSpeed} km/h',
+                                        windDegree: weather.windDegree,
                                         rainFall: '${weather.rainFall} mm',
-                                        feelsLike:
-                                            '${weather.feelsLike.round()}',
+                                        feelsLike: formatTemp(
+                                          weather.feelsLike,
+                                          unit,
+                                          degreeSymbol: false,
+                                        ),
                                         humidity: '${weather.humidity}',
                                         visibility: '${weather.visibility} km',
-                                        pressure: '${weather.pressure} hPa',
+                                        pressureHpa: weather.pressure,
                                       ),
                                       const SizedBox(height: 20),
                                     ],
+                                  ),
                                   ),
                                 ),
                               );
