@@ -6,20 +6,30 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 
 class WeatherApiService {
-  static const String _baseUrl = 'https://api.weatherapi.com/v1';
+  static const String _host = 'api.weatherapi.com';
+  static const String _forecastPath = '/v1/forecast.json';
   static const Duration _timeout = Duration(seconds: 12);
 
-  final String _apiKey = dotenv.env['WEATHER_API_KEY'] ?? '';
+  // Guard against dotenv not being initialized (e.g. a missing/unreadable .env
+  // that main() caught) so accessing `env` never throws; an empty key then
+  // surfaces as a typed ApiKeyException below.
+  final String _apiKey =
+      dotenv.isInitialized ? (dotenv.env['WEATHER_API_KEY'] ?? '') : '';
 
   Future<Map<String, dynamic>> fetchWeatherData(String city) async {
     if (_apiKey.isEmpty) {
       throw const ApiKeyException();
     }
 
-    // 7 Days
-    final url = Uri.parse(
-      '$_baseUrl/forecast.json?key=$_apiKey&q=$city&days=7&aqi=yes&alerts=no',
-    );
+    // 7 Days. Uri.https percent-encodes query values, so city names with
+    // spaces or accents (e.g. "New York", "São Paulo") produce a valid URI.
+    final url = Uri.https(_host, _forecastPath, {
+      'key': _apiKey,
+      'q': city,
+      'days': '7',
+      'aqi': 'yes',
+      'alerts': 'no',
+    });
 
     final http.Response response;
     try {

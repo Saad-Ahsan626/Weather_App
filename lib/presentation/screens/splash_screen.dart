@@ -43,11 +43,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   Future<void> _initializeApp() async {
     final minDelay = Future.delayed(const Duration(seconds: 3));
-    // Fetch location and weather by waiting for the provider to initialize
+    // Fetch location and weather by waiting for the provider to initialize.
+    // Cap the wait so a hung network/GPS request can't strand the user on the
+    // splash forever — we fall through to the OutdoorConditions fallback below.
     try {
-      await ref.read(weatherViewModelProvider.future);
+      await ref
+          .read(weatherViewModelProvider.future)
+          .timeout(const Duration(seconds: 10));
     } catch (_) {
-      // Ignored, handled by AsyncValue state
+      // Timeout or fetch error — handled by the AsyncValue state / fallback.
     }
 
     await minDelay;
