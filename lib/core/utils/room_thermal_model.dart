@@ -99,16 +99,27 @@ class RoomThermalModel {
     };
     if (sunlight != SunlightExposure.night) {
       // Scale daytime gain by how strong the sun actually is (UV as a proxy):
-      // an overcast day adds far less heat than a clear one.
-      final double intensity = (outdoor.uvIndex / 6.0).clamp(0.3, 1.15);
+      // an overcast day (low/zero UV) adds little heat. The floor is small so a
+      // truly sunless sky contributes almost nothing rather than a phantom rise.
+      final double intensity = (outdoor.uvIndex / 6.0).clamp(0.1, 1.15);
       solarRise *= intensity;
+
+      // Wind flushes trapped solar heat out of the envelope, reducing the gain.
+      final double windFactor = (1.0 - outdoor.windSpeedKph / 60.0).clamp(
+        0.6,
+        1.0,
+      );
+      solarRise *= windFactor;
+    } else {
+      // At night the offset is radiative cooling (negative). Wind increases
+      // convective heat loss, so a windy night cools the room *more* — the
+      // magnitude of the negative offset grows with wind speed.
+      final double windBoost = (1.0 + outdoor.windSpeedKph / 60.0).clamp(
+        1.0,
+        1.4,
+      );
+      solarRise *= windBoost;
     }
-    // Wind flushes trapped solar heat out of the envelope.
-    final double windFactor = (1.0 - outdoor.windSpeedKph / 60.0).clamp(
-      0.6,
-      1.0,
-    );
-    solarRise *= windFactor;
 
     final double naturalTemp = envTemp + solarRise;
 
@@ -174,7 +185,12 @@ class RoomThermalModel {
     return (o.highTemp + o.lowTemp) / 2.0;
   }
 
-  static double _round(double v) => double.parse(v.toStringAsFixed(1));
+  static double _round(double v) {
+    // Guard against NaN/Infinity (e.g. a corrupt weather payload) so a bad
+    // input degrades gracefully instead of throwing a FormatException.
+    if (!v.isFinite) return v;
+    return double.parse(v.toStringAsFixed(1));
+  }
 }
 
 /// Maps the UI's string labels to [RoomSize]. Unknown values default to medium.

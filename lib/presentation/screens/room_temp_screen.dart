@@ -157,9 +157,12 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               now.hour * 60 + now.minute;
                           final int startMinutes =
                               _startTime!.hour * 60 + _startTime!.minute;
-                          int diff = currentMinutes - startMinutes;
-                          if (diff < 0) diff += 24 * 60;
-                          calculatedRuntime = diff.toDouble();
+                          final int diff = currentMinutes - startMinutes;
+                          // A start time later than "now" means a future (or
+                          // mistaken) pick. Treat it as just switched on rather
+                          // than wrapping to ~24h, which would falsely report
+                          // the room at full HVAC steady state.
+                          calculatedRuntime = diff < 0 ? 0.0 : diff.toDouble();
                         }
 
                         ref
