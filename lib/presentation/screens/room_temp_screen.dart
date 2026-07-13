@@ -8,6 +8,7 @@ import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
+import 'package:weather_app/presentation/widgets/primary_button.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
 
 class RoomTempScreen extends ConsumerStatefulWidget {
@@ -25,6 +26,57 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
   double _targetTemp = 24.0;
   TimeOfDay? _startTime;
 
+  // A glyph per choice so the chips are scannable at a glance.
+  static const Map<String, IconData> _roomSizeIcons = {
+    'Small': Icons.chair_outlined,
+    'Medium': Icons.weekend_outlined,
+    'Large': Icons.meeting_room_outlined,
+  };
+  static const Map<String, IconData> _sunlightIcons = {
+    'Direct Sun': Icons.wb_sunny_outlined,
+    'Shaded': Icons.wb_cloudy_outlined,
+    'Night': Icons.nightlight_round,
+  };
+  static const Map<String, IconData> _climateIcons = {
+    'Air Conditioner': Icons.ac_unit,
+    'Heater': Icons.local_fire_department_outlined,
+    'None': Icons.block_outlined,
+  };
+
+  void _onCalculate() {
+    // Assume ~1 hour of runtime when no start time is given, so AC/Heater still
+    // show a meaningful effect.
+    double calculatedRuntime = 60.0;
+    if (_startTime != null) {
+      final now = TimeOfDay.now();
+      final int currentMinutes = now.hour * 60 + now.minute;
+      final int startMinutes = _startTime!.hour * 60 + _startTime!.minute;
+      final int diff = currentMinutes - startMinutes;
+      // A future/mistaken start time counts as just switched on, not ~24h.
+      calculatedRuntime = diff < 0 ? 0.0 : diff.toDouble();
+    }
+
+    ref
+        .read(roomTempViewModelProvider.notifier)
+        .calculateRoomTemp(
+          outdoor: widget.outdoor,
+          roomSize: _roomSize,
+          sunlight: _sunlight,
+          climateSystem: _climateSystem,
+          targetTemp: _targetTemp,
+          runtimeMinutes: calculatedRuntime,
+        );
+    Navigator.pushReplacementNamed(context, RoutesName.homeScreen);
+  }
+
+  Future<void> _pickStartTime() async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: _startTime ?? TimeOfDay.now(),
+    );
+    if (time != null) setState(() => _startTime = time);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -36,194 +88,135 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
           fit: BoxFit.scaleDown,
           child: Text(
             AppStrings.roomTempTitle,
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(
+              color: AppColors.textWhite,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: SizedBox(
-        width: double.infinity,
-        height: MediaQuery.sizeOf(context).height,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Image.asset(
-                'assets/images/background.png',
-                fit: BoxFit.cover,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/background.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.backgroundDark),
+            ),
+          ),
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                color: Colors.black.withValues(alpha: AppOpacities.scrim),
               ),
             ),
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(color: Colors.black.withValues(alpha: 0.25)),
+          ),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.sm,
+                AppSpacing.xxl,
+                AppSpacing.xxl,
               ),
-            ),
-            SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.xxl),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildChoiceSection(
-                      label: AppStrings.roomSizeLabel,
-                      items: AppStrings.roomSizes,
-                      selectedValue: _roomSize,
-                      onChanged: (val) => setState(() => _roomSize = val),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildChoiceSection(
-                      label: AppStrings.sunlightLabel,
-                      items: AppStrings.sunlightOptions,
-                      selectedValue: _sunlight,
-                      onChanged: (val) => setState(() => _sunlight = val),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _buildChoiceSection(
-                      label: AppStrings.climateLabel,
-                      items: AppStrings.climateOptions,
-                      selectedValue: _climateSystem,
-                      onChanged: (val) {
-                        setState(() {
-                          _climateSystem = val;
-                          if (_climateSystem == 'Air Conditioner') {
-                            _targetTemp = _targetTemp.clamp(16.0, 30.0);
-                          } else if (_climateSystem == 'Heater') {
-                            _targetTemp = _targetTemp.clamp(10.0, 30.0);
-                          }
-                        });
-                      },
-                    ),
-
-                    AnimatedSwitcher(
-                      duration: AppDurations.medium,
-                      switchInCurve: AppDurations.emphasizedIn,
-                      switchOutCurve: AppDurations.emphasizedOut,
-                      transitionBuilder: (child, animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0.0, 0.2),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: _climateSystem == 'None'
-                          ? const SizedBox.shrink(key: ValueKey('None'))
-                          : Padding(
-                              key: ValueKey(_climateSystem),
-                              padding: const EdgeInsets.only(top: 16.0),
-                              child: ThermostatMockup(
-                                climateSystem: _climateSystem,
-                                targetTemp: _targetTemp,
-                                startTime: _startTime,
-                                onTempChanged: (val) =>
-                                    setState(() => _targetTemp = val),
-                                onSelectTime: () async {
-                                  final time = await showTimePicker(
-                                    context: context,
-                                    initialTime: _startTime ?? TimeOfDay.now(),
-                                  );
-                                  if (time != null) {
-                                    setState(() => _startTime = time);
-                                  }
-                                },
-                              ),
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxxl),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.accentPurple,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.lg,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadii.md),
-                        ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: AppSpacing.xl),
+                    child: Text(
+                      AppStrings.roomTempIntro,
+                      style: TextStyle(
+                        color: AppColors.textWhite,
+                        fontSize: 15,
+                        height: 1.4,
+                        fontWeight: FontWeight.w400,
                       ),
-                      onPressed: () {
-                        // Assume the system has been running ~1 hour when the
-                        // user hasn't specified a start time, so AC/Heater still
-                        // show a meaningful (and distinct) effect.
-                        double calculatedRuntime = 60.0;
-                        if (_startTime != null) {
-                          final now = TimeOfDay.now();
-                          final int currentMinutes =
-                              now.hour * 60 + now.minute;
-                          final int startMinutes =
-                              _startTime!.hour * 60 + _startTime!.minute;
-                          final int diff = currentMinutes - startMinutes;
-                          // A start time later than "now" means a future (or
-                          // mistaken) pick. Treat it as just switched on rather
-                          // than wrapping to ~24h, which would falsely report
-                          // the room at full HVAC steady state.
-                          calculatedRuntime = diff < 0 ? 0.0 : diff.toDouble();
+                    ),
+                  ),
+                  _OutdoorSummary(outdoor: widget.outdoor),
+                  const SizedBox(height: AppSpacing.xl),
+                  _ChoiceSection(
+                    icon: Icons.aspect_ratio_rounded,
+                    label: AppStrings.roomSizeLabel,
+                    hint: AppStrings.roomSizeHint,
+                    items: AppStrings.roomSizes,
+                    itemIcons: _roomSizeIcons,
+                    selected: _roomSize,
+                    onChanged: (val) => setState(() => _roomSize = val),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _ChoiceSection(
+                    icon: Icons.wb_sunny_outlined,
+                    label: AppStrings.sunlightLabel,
+                    hint: AppStrings.sunlightHint,
+                    items: AppStrings.sunlightOptions,
+                    itemIcons: _sunlightIcons,
+                    selected: _sunlight,
+                    onChanged: (val) => setState(() => _sunlight = val),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  _ChoiceSection(
+                    icon: Icons.hvac_outlined,
+                    label: AppStrings.climateLabel,
+                    hint: AppStrings.climateHint,
+                    items: AppStrings.climateOptions,
+                    itemIcons: _climateIcons,
+                    selected: _climateSystem,
+                    onChanged: (val) {
+                      setState(() {
+                        _climateSystem = val;
+                        if (_climateSystem == 'Air Conditioner') {
+                          _targetTemp = _targetTemp.clamp(16.0, 30.0);
+                        } else if (_climateSystem == 'Heater') {
+                          _targetTemp = _targetTemp.clamp(10.0, 30.0);
                         }
-
-                        ref
-                            .read(roomTempViewModelProvider.notifier)
-                            .calculateRoomTemp(
-                              outdoor: widget.outdoor,
-                              roomSize: _roomSize,
-                              sunlight: _sunlight,
+                      });
+                    },
+                  ),
+                  AnimatedSwitcher(
+                    duration: AppDurations.medium,
+                    switchInCurve: AppDurations.emphasizedIn,
+                    switchOutCurve: AppDurations.emphasizedOut,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0.0, 0.15),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _climateSystem == 'None'
+                        ? const SizedBox.shrink(key: ValueKey('None'))
+                        : Padding(
+                            key: ValueKey(_climateSystem),
+                            padding: const EdgeInsets.only(top: AppSpacing.lg),
+                            child: ThermostatMockup(
                               climateSystem: _climateSystem,
                               targetTemp: _targetTemp,
-                              runtimeMinutes: calculatedRuntime,
-                            );
-                        Navigator.pushReplacementNamed(
-                          context,
-                          RoutesName.homeScreen,
-                        );
-                      },
-                      child: const Text(
-                        AppStrings.calculateButton,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                              startTime: _startTime,
+                              onTempChanged: (val) =>
+                                  setState(() => _targetTemp = val),
+                              onSelectTime: _pickStartTime,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxxl),
+                  PrimaryButton(
+                    label: AppStrings.calculateButton,
+                    icon: Icons.thermostat_auto_rounded,
+                    onPressed: _onCalculate,
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// A labeled glass card wrapping a row of selectable chips. Replaces three
-  /// near-identical inline blocks for room size, sunlight, and climate system.
-  Widget _buildChoiceSection({
-    required String label,
-    required List<String> items,
-    required String selectedValue,
-    required ValueChanged<String> onChanged,
-  }) {
-    return GlassContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AnimatedChoiceRow(
-            items: items,
-            selectedValue: selectedValue,
-            onChanged: onChanged,
           ),
         ],
       ),
@@ -231,68 +224,286 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
   }
 }
 
-class AnimatedChoiceRow extends StatelessWidget {
+/// A frosted hero card summarising the outdoor conditions the estimate is based
+/// on: the big current temperature plus the day's range, UV, and wind.
+class _OutdoorSummary extends StatelessWidget {
+  final OutdoorConditions outdoor;
+  const _OutdoorSummary({required this.outdoor});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasRange = outdoor.highTemp > outdoor.lowTemp;
+    return GlassContainer(
+      borderRadius: AppRadii.xl,
+      color: AppColors.secondaryPurple.withValues(alpha: 0.55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.travel_explore_rounded,
+                size: 16,
+                color: AppColors.textWhite.withValues(alpha: 0.6),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                AppStrings.outdoorNowLabel,
+                style: TextStyle(
+                  color: AppColors.textWhite.withValues(alpha: 0.6),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '${outdoor.currentTemp.round()}°',
+                style: const TextStyle(
+                  color: AppColors.textWhite,
+                  fontSize: 52,
+                  fontWeight: FontWeight.w300,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (hasRange)
+                      _InlineStat(
+                        icon: Icons.thermostat_rounded,
+                        text:
+                            'H:${outdoor.highTemp.round()}°   '
+                            'L:${outdoor.lowTemp.round()}°',
+                      ),
+                    _InlineStat(
+                      icon: Icons.wb_sunny_outlined,
+                      text: 'UV ${outdoor.uvIndex.round()}',
+                    ),
+                    _InlineStat(
+                      icon: Icons.air_rounded,
+                      text: '${outdoor.windSpeedKph.round()} km/h',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small icon + value row used inside the outdoor summary.
+class _InlineStat extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _InlineStat({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 15,
+            color: AppColors.textWhite.withValues(alpha: 0.7),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: AppColors.textWhite.withValues(alpha: 0.85),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A titled glass card wrapping a wrap of selectable chips. A leading icon and
+/// a one-line hint give each section a clear identity.
+class _ChoiceSection extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String hint;
   final List<String> items;
-  final String selectedValue;
+  final Map<String, IconData> itemIcons;
+  final String selected;
   final ValueChanged<String> onChanged;
 
-  const AnimatedChoiceRow({
-    super.key,
+  const _ChoiceSection({
+    required this.icon,
+    required this.label,
+    required this.hint,
     required this.items,
-    required this.selectedValue,
+    required this.itemIcons,
+    required this.selected,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: items.map((item) {
-        final isSelected = item == selectedValue;
-        return GestureDetector(
-          onTap: () => onChanged(item),
-          child: AnimatedContainer(
-            duration: AppDurations.fast,
-            curve: Curves.easeInOut,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppColors.primaryPurple
-                  : Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppRadii.md),
-              border: Border.all(
-                color: isSelected
-                    ? Colors.transparent
-                    : Colors.white.withValues(alpha: 0.3),
+    return GlassContainer(
+      borderRadius: AppRadii.xl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 38,
+                width: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryPurple.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                ),
+                child: Icon(icon, color: AppColors.textWhite, size: 20),
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: AppColors.primaryPurple.withValues(alpha: 0.5),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: AppColors.textWhite,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ]
-                  : [],
-            ),
-            child: Text(
-              item,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    ),
+                    Text(
+                      hint,
+                      style: TextStyle(
+                        color: AppColors.textWhite.withValues(alpha: 0.6),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
-        );
-      }).toList(),
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: items.map((item) {
+              return _ChoiceChip(
+                label: item,
+                icon: itemIcons[item],
+                selected: item == selected,
+                onTap: () => onChanged(item),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// A pill chip with an optional icon. Selected chips get the app's purple
+/// gradient and a soft glow; unselected ones stay as faint outlined glass.
+class _ChoiceChip extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ChoiceChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color contentColor = selected
+        ? AppColors.textWhite
+        : AppColors.textWhite.withValues(alpha: 0.75);
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppDurations.fast,
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? const LinearGradient(
+                  colors: [
+                    AppColors.primaryPurple,
+                    AppColors.accentPurple,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: selected
+              ? null
+              : AppColors.textWhite.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(
+            color: selected
+                ? Colors.transparent
+                : AppColors.textWhite.withValues(alpha: 0.25),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: AppColors.primaryPurple.withValues(alpha: 0.45),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: contentColor),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                color: contentColor,
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The thermostat control shown when a heating/cooling system is selected: a
+/// circular target-temperature dial plus a "turned on at" time picker, tinted
+/// to the active system (cool blues for AC, warm oranges for a heater).
 class ThermostatMockup extends StatelessWidget {
   final String climateSystem;
   final double targetTemp;
@@ -313,111 +524,117 @@ class ThermostatMockup extends StatelessWidget {
   Widget build(BuildContext context) {
     if (climateSystem == 'None') return const SizedBox.shrink();
 
-    final isAC = climateSystem == 'Air Conditioner';
-    final colors = isAC
-        ? [Colors.cyanAccent, Colors.blueAccent]
-        : [Colors.orangeAccent, Colors.deepOrange];
-
-    final icon = isAC ? Icons.ac_unit : Icons.local_fire_department;
-    final minTemp = isAC ? 16.0 : 10.0;
+    final bool isAC = climateSystem == 'Air Conditioner';
+    final List<Color> accent = isAC
+        ? const [Colors.cyanAccent, Colors.blueAccent]
+        : const [Colors.orangeAccent, Colors.deepOrange];
+    final IconData icon = isAC ? Icons.ac_unit : Icons.local_fire_department;
+    final double minTemp = isAC ? 16.0 : 10.0;
 
     return GlassContainer(
       borderRadius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Column(
         children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: colors.first, size: 28),
-                  const SizedBox(width: 8),
-                  Text(
-                    climateSystem,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 32),
-              SleekCircularSlider(
-                min: minTemp,
-                max: 30.0,
-                initialValue: targetTemp,
-                appearance: CircularSliderAppearance(
-                  size: 200,
-                  customWidths: CustomSliderWidths(
-                    trackWidth: 10,
-                    progressBarWidth: 15,
-                    handlerSize: 12,
-                  ),
-                  customColors: CustomSliderColors(
-                    trackColor: Colors.white.withValues(alpha: 0.1),
-                    progressBarColors: colors,
-                    hideShadow: true,
-                    dotColor: Colors.white,
-                  ),
-                  infoProperties: InfoProperties(
-                    mainLabelStyle: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 48,
-                      fontWeight: FontWeight.w200,
-                    ),
-                    modifier: (double value) {
-                      return '${value.round()}°';
-                    },
-                  ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: accent.first, size: 24),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                climateSystem,
+                style: const TextStyle(
+                  color: AppColors.textWhite,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
-                onChange: onTempChanged,
-              ),
-              const SizedBox(height: 32),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    AppStrings.turnedOnPrompt,
-                    style: TextStyle(color: Colors.white70, fontSize: 16),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  InkWell(
-                    onTap: onSelectTime,
-                    borderRadius: BorderRadius.circular(AppRadii.sm),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                        vertical: AppSpacing.md,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(AppRadii.sm),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            startTime != null
-                                ? startTime!.format(context)
-                                : AppStrings.selectStartTime,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Icon(Icons.access_time, color: colors.first),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
-        );
+          const SizedBox(height: AppSpacing.xxl),
+          SleekCircularSlider(
+            min: minTemp,
+            max: 30.0,
+            initialValue: targetTemp,
+            appearance: CircularSliderAppearance(
+              size: 200,
+              customWidths: CustomSliderWidths(
+                trackWidth: 10,
+                progressBarWidth: 15,
+                handlerSize: 12,
+              ),
+              customColors: CustomSliderColors(
+                trackColor: AppColors.textWhite.withValues(alpha: 0.1),
+                progressBarColors: accent,
+                hideShadow: true,
+                dotColor: AppColors.textWhite,
+              ),
+              infoProperties: InfoProperties(
+                mainLabelStyle: const TextStyle(
+                  color: AppColors.textWhite,
+                  fontSize: 48,
+                  fontWeight: FontWeight.w200,
+                ),
+                modifier: (double value) => '${value.round()}°',
+              ),
+            ),
+            onChange: onTempChanged,
+          ),
+          Text(
+            AppStrings.targetTempLabel,
+            style: TextStyle(
+              color: AppColors.textWhite.withValues(alpha: 0.6),
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              AppStrings.turnedOnPrompt,
+              style: TextStyle(
+                color: AppColors.textWhite.withValues(alpha: 0.7),
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          InkWell(
+            onTap: onSelectTime,
+            borderRadius: BorderRadius.circular(AppRadii.md),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.lg,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.textWhite.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                border: Border.all(
+                  color: AppColors.textWhite.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    startTime != null
+                        ? startTime!.format(context)
+                        : AppStrings.selectStartTime,
+                    style: const TextStyle(
+                      color: AppColors.textWhite,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Icon(Icons.access_time_rounded, color: accent.first),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

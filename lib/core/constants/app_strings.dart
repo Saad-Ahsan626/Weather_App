@@ -11,9 +11,16 @@ class AppStrings {
 
   // Room temperature screen
   static const String roomTempTitle = 'Room Temperature Calculator';
+  static const String roomTempIntro =
+      'Tell us about the space and we\'ll estimate its indoor temperature.';
+  static const String outdoorNowLabel = 'OUTDOOR RIGHT NOW';
   static const String roomSizeLabel = 'Room Size';
+  static const String roomSizeHint = 'How large is the space?';
   static const String sunlightLabel = 'Sunlight Exposure';
-  static const String climateLabel = 'Heating/Cooling';
+  static const String sunlightHint = 'How much sun reaches it?';
+  static const String climateLabel = 'Heating / Cooling';
+  static const String climateHint = 'Anything heating or cooling it?';
+  static const String targetTempLabel = 'Target temperature';
   static const String calculateButton = 'Calculate Indoor Temp';
   static const String turnedOnPrompt = 'When was it turned on?';
   static const String selectStartTime = 'Select Start Time';
@@ -26,6 +33,34 @@ class AppStrings {
     'Heater',
     'None',
   ];
+
+  // Onboarding
+  static const String onboardingSkip = 'Skip';
+  static const String onboardingNext = 'Next';
+  static const String onboardingGetStarted = 'Get Started';
+  static const String appName = 'Room Temp';
+  static const String onboardHeroHeadline =
+      'Everything about the weather\noutside — and the comfort inside.';
+
+  static const String onboard1Title = 'Welcome to\nRoom Temperature';
+  static const String onboard1Body =
+      'Live, local weather and a smart estimate of how warm it actually feels '
+      'inside your room.';
+
+  static const String onboard2Title = 'Weather Where You Are';
+  static const String onboard2Body =
+      'Automatic conditions for your exact location, with hour-by-hour and '
+      '7-day forecasts.';
+
+  static const String onboard3Title = 'Estimate Your Indoor Temp';
+  static const String onboard3Body =
+      'Set your room size, sunlight and heating or cooling — we model the '
+      'temperature inside, not just outside.';
+
+  static const String onboard4Title = 'Details, Cities & Units';
+  static const String onboard4Body =
+      'Air quality, UV, wind and sunrise graphics. Search and save cities, and '
+      'switch between °C and °F anytime.';
 
   // Home screen
   static const String hourlyForecast = 'Hourly Forecast';
