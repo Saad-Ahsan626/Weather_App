@@ -53,5 +53,4 @@ app.*.map.json
 /analysis_options.yaml
 /.idea
 /UI
-/assets
 .env
