@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/utils/location_service.dart';
@@ -15,6 +17,16 @@ final locationServiceProvider = Provider<LocationService>((ref) {
 class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   String? homeCity;
 
+  // Stable, snapped "lat,lng" query for the user's home location. Resolved once
+  // via GPS and anchored (see LocationService.resolveHomeQuery), so every fetch
+  // for home hits the same coordinate and can't drift to a neighbouring place
+  // name (e.g. "Kharak" flipping to "Kharakvasla" on the next GPS read).
+  String? _homeQuery;
+
+  // Full weather snapshot of the home location, so tapping Home can show it
+  // instantly while a fresh copy loads in the background from [_homeQuery].
+  WeatherModel? _homeWeather;
+
   // Monotonic token identifying the most recent fetch. A slow response only
   // applies if it's still the latest request, so rapid searches (e.g. "London"
   // then "Paris") can't have a late "London" overwrite "Paris".
@@ -30,11 +42,14 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     // show a specific, actionable state (e.g. enable location) instead of
     // silently falling back to a hard-coded city.
     final locationService = ref.read(locationServiceProvider);
-    final position = await locationService.getCurrentPosition();
-    final data = await _fetchWeather(
-      '${position.latitude},${position.longitude}',
-    );
+    // A stable, jitter-tolerant home coordinate (anchored + snapped to ~1 km) so
+    // the home location resolves to the same place name on every fetch instead
+    // of flipping to a neighbour.
+    final query = await locationService.resolveHomeQuery();
+    final data = await _fetchWeather(query);
+    _homeQuery = query;
     homeCity = data.cityName;
+    _homeWeather = data;
     return data;
   }
 
@@ -62,25 +77,34 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     }
   }
 
-  /// Returns to the user's original location. The home city is resolved once at
-  /// startup (via GPS) and cached in [homeCity], so this just re-fetches that
-  /// city by name — no flaky GPS re-query needed. Only when the home city was
-  /// never resolved (initial load failed) does it fall back to a GPS lookup.
+  /// Returns to the user's original location. The home coordinate is anchored
+  /// and snapped (see [LocationService.resolveHomeQuery]) so it stays fixed to
+  /// the same place even as GPS jitters — no drifting to a neighbouring name.
   ///
-  /// On failure it preserves the weather already on screen (so tapping Home
-  /// while viewing a saved city doesn't blank the UI) and returns the typed
-  /// error for the caller to surface; only an initial load with nothing to show
-  /// falls through to the full error state.
+  /// If a cached snapshot exists it is shown instantly (no spinner), then quietly
+  /// refreshed in the background from that stable coordinate. Only when the home
+  /// location was never resolved (the initial load failed) does it fetch
+  /// synchronously, preserving the weather already on screen on failure and
+  /// returning the typed error for the caller to surface.
   Future<AppException?> fetchWeatherForCurrentLocation() async {
-    // Take a token so a newer request (e.g. a city search started while this
-    // is in flight) supersedes this one instead of clobbering it on return.
+    // Fast path: show the cached home snapshot immediately, then silently refresh
+    // it from the stable anchored coordinate. Bump the token so any in-flight
+    // search can't overwrite the home data a moment later.
+    if (_homeWeather != null && _homeQuery != null) {
+      final token = ++_requestToken;
+      state = AsyncValue.data(_homeWeather!);
+      unawaited(_refreshHome(token));
+      return null;
+    }
+
+    // No cached home yet (the initial GPS/weather load failed): take a token so a
+    // newer request (e.g. a city search started while this is in flight)
+    // supersedes this one instead of clobbering it on return.
     final token = ++_requestToken;
     final previous = state;
     state = const AsyncValue.loading();
     try {
-      final data = homeCity != null
-          ? await _fetchWeather(homeCity!)
-          : await _fetchInitialWeather();
+      final data = await _fetchInitialWeather();
       if (token != _requestToken) return null;
       state = AsyncValue.data(data);
       return null;
@@ -94,6 +118,51 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       }
       return failure;
     }
+  }
+
+  /// Silently refreshes the cached home weather from the stable anchored
+  /// coordinate. A failure (e.g. offline) is swallowed so the already-shown
+  /// cached snapshot stays put; the update only applies if it's still the latest
+  /// request.
+  Future<void> _refreshHome(int token) async {
+    try {
+      final data = await _fetchWeather(_homeQuery!);
+      if (token != _requestToken) return;
+      _homeWeather = data;
+      homeCity = data.cityName;
+      state = AsyncValue.data(data);
+    } catch (_) {
+      // Non-fatal: keep showing the cached home snapshot.
+    }
+  }
+
+  /// Pull-to-refresh for whatever city is currently displayed. If it's the home
+  /// city it refreshes via the stable anchored coordinate (so the name can't
+  /// drift); any other city refreshes by name as usual.
+  Future<AppException?> refreshCurrent() async {
+    final current = state.asData?.value;
+    final bool isHome =
+        current != null &&
+        homeCity != null &&
+        _homeQuery != null &&
+        current.cityName.toLowerCase() == homeCity!.toLowerCase();
+
+    if (isHome) {
+      final token = ++_requestToken;
+      try {
+        final data = await _fetchWeather(_homeQuery!);
+        if (token != _requestToken) return null;
+        _homeWeather = data;
+        homeCity = data.cityName;
+        state = AsyncValue.data(data);
+        return null;
+      } catch (e) {
+        if (token != _requestToken) return null;
+        return asAppException(e);
+      }
+    }
+
+    return fetchWeatherForCity(current?.cityName ?? '');
   }
 }
 

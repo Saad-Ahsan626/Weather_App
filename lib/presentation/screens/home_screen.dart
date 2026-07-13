@@ -152,11 +152,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                   backgroundColor: AppColors.primaryPurple,
                                   onRefresh: () async {
                                     // Reload whatever city is currently shown.
+                                    // For the home city this refreshes via the
+                                    // stable anchored coordinate so its name
+                                    // can't drift to a neighbour.
                                     final error = await ref
                                         .read(
                                           weatherViewModelProvider.notifier,
                                         )
-                                        .fetchWeatherForCity(weather.cityName);
+                                        .refreshCurrent();
                                     if (error != null && context.mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
                                         SnackBar(
