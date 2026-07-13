@@ -22,11 +22,16 @@ class LocationService {
     }
 
     try {
+      // Give a high-accuracy GPS cold start room to complete (5s was too tight
+      // and threw spuriously indoors/on cellular). `timeLimit` also cancels the
+      // native request on timeout rather than leaking it like an external
+      // `.timeout()` would.
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
         ),
-      ).timeout(const Duration(seconds: 5));
+      );
     } on TimeoutException {
       throw const LocationUnavailableException();
     } catch (_) {
