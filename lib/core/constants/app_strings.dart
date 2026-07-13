@@ -57,6 +57,7 @@ class AppStrings {
   // Tooltips
   static const String tooltipHome = 'Return to Original Location';
   static const String tooltipSavedCities = 'View Saved Cities';
+  static const String tooltipAddCity = 'Search and add a city';
 
   // Error states (titles + messages surfaced by AppException)
   static const String errNetworkTitle = 'No Internet Connection';

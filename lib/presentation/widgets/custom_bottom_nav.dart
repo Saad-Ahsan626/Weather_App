@@ -50,31 +50,35 @@ class CustomBottomNav extends ConsumerWidget {
               }
             },
           ),
-          GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const CitySearchScreen(autofocus: true),
+          Semantics(
+            button: true,
+            label: AppStrings.tooltipAddCity,
+            child: GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CitySearchScreen(autofocus: true),
+                ),
               ),
-            ),
-            child: Container(
-              height: 56,
-              width: 56,
-              decoration: BoxDecoration(
-                color: AppColors.textWhite,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryPurple.withValues(alpha: 0.5),
-                    blurRadius: 15,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                CupertinoIcons.add,
-                color: AppColors.primaryPurple,
-                size: 32,
+              child: Container(
+                height: 56,
+                width: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.textWhite,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  CupertinoIcons.add,
+                  color: AppColors.primaryPurple,
+                  size: 32,
+                ),
               ),
             ),
           ),

@@ -44,17 +44,20 @@ class AppTypography {
     letterSpacing: -0.24,
   );
 
+  // Secondary/tertiary text uses the light overlay greys (light ink) so it
+  // stays legible on the dark background. The plain grey* tokens are dark ink
+  // meant for a light theme and were nearly invisible here.
   static const TextStyle bodySmall = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w400,
-    color: AppColors.greySecondary,
+    color: AppColors.lightOverlaySecondary,
     letterSpacing: -0.08,
   );
 
   static const TextStyle labelSmall = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w400,
-    color: AppColors.greyTertiary,
+    color: AppColors.lightOverlayTertiary,
     letterSpacing: 0.06,
   );
 }

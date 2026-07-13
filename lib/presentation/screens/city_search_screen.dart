@@ -48,7 +48,9 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
       _showError(AppStrings.emptyCityError);
       return;
     }
-    final validCity = RegExp(r"^[\p{L} .'\-]+$", unicode: true);
+    // Allow letters, digits, spaces and a few punctuation marks so real names
+    // like "Washington, D.C." or "1st District" aren't rejected.
+    final validCity = RegExp(r"^[\p{L}\p{N} .,'\-]+$", unicode: true);
     if (!validCity.hasMatch(city)) {
       _showError(AppStrings.invalidCityError);
       return;
