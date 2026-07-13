@@ -49,8 +49,38 @@ class WeatherDetails extends StatelessWidget {
     }
   }
 
+  /// WHO UV-exposure bucket derived from the actual index.
+  String get uvLabel {
+    final v = double.tryParse(uvIndex) ?? 0;
+    if (v < 3) return 'Low';
+    if (v < 6) return 'Moderate';
+    if (v < 8) return 'High';
+    if (v < 11) return 'Very High';
+    return 'Extreme';
+  }
+
+  /// Caption derived from the humidity percentage.
+  String get humidityLabel {
+    final v = int.tryParse(humidity) ?? 0;
+    if (v < 30) return 'The air is dry.';
+    if (v < 60) return 'Comfortable humidity.';
+    return 'The air feels humid.';
+  }
+
+  /// Caption derived from the visibility distance (e.g. "10 km").
+  String get visibilityLabel {
+    final v = double.tryParse(visibility.split(' ').first) ?? 0;
+    if (v >= 10) return 'Clear, open view.';
+    if (v >= 4) return 'Moderately clear.';
+    return 'Reduced visibility.';
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Give cells more height as the user's text scale grows so the fixed-size
+    // titles/values can't overflow the fixed-aspect grid (which can't scroll).
+    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final double gridAspectRatio = (0.85 / textScale).clamp(0.55, 0.85);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -62,7 +92,7 @@ class WeatherDetails extends StatelessWidget {
             child: WeatherCard(
               title: 'Air Quality',
               icon: const Icon(Icons.blur_on, color: Colors.white, size: 16),
-              info: 'See more',
+              info: 'Based on the GB-DEFRA index.',
               customChild: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -89,7 +119,7 @@ class WeatherDetails extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 0.85,
+            childAspectRatio: gridAspectRatio,
             children: [
               WeatherCard(
                 title: 'UV Index',
@@ -98,7 +128,7 @@ class WeatherDetails extends StatelessWidget {
                   color: Colors.white,
                   size: 16,
                 ),
-                info: 'Moderate',
+                info: uvLabel,
                 customChild: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -163,7 +193,7 @@ class WeatherDetails extends StatelessWidget {
                   size: 16,
                 ),
                 value: rainFall,
-                info: '1.2 mm expected in next 24h.',
+                info: 'Recent precipitation total.',
               ),
               WeatherCard(
                 title: 'Feels Like',
@@ -173,13 +203,13 @@ class WeatherDetails extends StatelessWidget {
                   size: 16,
                 ),
                 value: '$feelsLike°',
-                info: 'Similar to the actual temperature.',
+                info: 'How warm it actually feels.',
               ),
               WeatherCard(
                 title: 'Humidity',
                 icon: const Icon(Icons.water, color: Colors.white, size: 16),
                 value: '$humidity%',
-                info: 'The dew point is 17 right now.',
+                info: humidityLabel,
               ),
               WeatherCard(
                 title: 'Visibility',
@@ -189,7 +219,7 @@ class WeatherDetails extends StatelessWidget {
                   size: 16,
                 ),
                 value: visibility,
-                info: 'Similar to the actual temperature.',
+                info: visibilityLabel,
               ),
               WeatherCard(
                 title: 'Pressure',
