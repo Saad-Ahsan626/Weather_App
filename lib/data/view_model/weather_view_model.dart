@@ -14,6 +14,12 @@ final locationServiceProvider = Provider<LocationService>((ref) {
 
 class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   String? homeCity;
+
+  // Monotonic token identifying the most recent fetch. A slow response only
+  // applies if it's still the latest request, so rapid searches (e.g. "London"
+  // then "Paris") can't have a late "London" overwrite "Paris".
+  int _requestToken = 0;
+
   @override
   Future<WeatherModel> build() async {
     return _fetchInitialWeather();
@@ -42,8 +48,11 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   /// **without** discarding the currently displayed weather (so a bad search
   /// doesn't blank out the home screen). The caller decides how to surface it.
   Future<AppException?> fetchWeatherForCity(String query) async {
+    final token = ++_requestToken;
     try {
       final data = await _fetchWeather(query);
+      // Drop the result if a newer request superseded this one mid-flight.
+      if (token != _requestToken) return null;
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
@@ -61,6 +70,9 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   /// error for the caller to surface; only an initial load with nothing to show
   /// falls through to the full error state.
   Future<AppException?> fetchWeatherForCurrentLocation() async {
+    // Invalidate any in-flight city search so its late result can't overwrite
+    // the location weather we're about to load.
+    ++_requestToken;
     final previous = state;
     state = const AsyncValue.loading();
     try {
