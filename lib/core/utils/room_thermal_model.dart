@@ -111,9 +111,13 @@ class RoomThermalModel {
       );
       solarRise *= windFactor;
     } else {
-      // At night the offset is radiative cooling (negative). Wind increases
-      // convective heat loss, so a windy night cools the room *more* — the
-      // magnitude of the negative offset grows with wind speed.
+      // Deliberate modeling choice: the night offset is negative (the interior
+      // sheds the day's heat). This model estimates *indoor air*, which at night
+      // is typically warmer than the outside air, so more wind means more
+      // convective/infiltration heat loss from the building — cooling the room
+      // further. Hence wind grows the magnitude of the negative offset. (This is
+      // the opposite of the daytime branch, where wind flushes out trapped solar
+      // gain and thus *reduces* a positive offset.)
       final double windBoost = (1.0 + outdoor.windSpeedKph / 60.0).clamp(
         1.0,
         1.4,
