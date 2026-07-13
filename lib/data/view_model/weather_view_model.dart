@@ -56,6 +56,8 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
+      // A superseded request's failure shouldn't surface to the user either.
+      if (token != _requestToken) return null;
       return asAppException(e);
     }
   }
@@ -70,18 +72,20 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   /// error for the caller to surface; only an initial load with nothing to show
   /// falls through to the full error state.
   Future<AppException?> fetchWeatherForCurrentLocation() async {
-    // Invalidate any in-flight city search so its late result can't overwrite
-    // the location weather we're about to load.
-    ++_requestToken;
+    // Take a token so a newer request (e.g. a city search started while this
+    // is in flight) supersedes this one instead of clobbering it on return.
+    final token = ++_requestToken;
     final previous = state;
     state = const AsyncValue.loading();
     try {
       final data = homeCity != null
           ? await _fetchWeather(homeCity!)
           : await _fetchInitialWeather();
+      if (token != _requestToken) return null;
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
+      if (token != _requestToken) return null;
       final failure = asAppException(e);
       if (previous is AsyncData<WeatherModel>) {
         state = previous; // keep the weather that was already displayed

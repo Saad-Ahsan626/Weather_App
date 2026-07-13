@@ -5,10 +5,14 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
   static const _key = 'saved_cities';
 
   // The initial disk load runs asynchronously while [build] returns the empty
-  // list synchronously. Mutations await this before touching [state] so a
-  // late-resolving load can never clobber a city the user added in the gap
-  // (which previously wiped the persisted list — a lost-update data loss).
+  // list synchronously. Mutations wait for it (and for each other) before
+  // touching storage — see [_enqueue].
   Future<void>? _initialLoad;
+
+  // Mutations are chained onto this future so add/remove can never interleave
+  // (which previously let one write clobber another, or a rollback restore a
+  // stale snapshot). Each runs to completion before the next begins.
+  Future<void> _queue = Future.value();
 
   @override
   List<String> build() {
@@ -21,45 +25,50 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
     state = prefs.getStringList(_key) ?? [];
   }
 
-  Future<void> addCity(String city) async {
-    final formattedCity = city.trim();
-    if (formattedCity.isEmpty) return;
-
-    // Ensure the persisted list has finished loading into [state] first.
-    await _initialLoad;
-
-    if (state.any((c) => c.toLowerCase() == formattedCity.toLowerCase())) {
-      return;
-    }
-
-    final previous = state;
-    final newState = [...state, formattedCity];
-    state = newState;
-    await _persist(newState, rollbackTo: previous);
+  Future<void> addCity(String city) {
+    return _enqueue(() async {
+      final formatted = city.trim();
+      if (formatted.isEmpty) return;
+      if (state.any((c) => c.toLowerCase() == formatted.toLowerCase())) return;
+      await _persist([...state, formatted]);
+    });
   }
 
-  Future<void> removeCity(String city) async {
-    await _initialLoad;
-
-    final previous = state;
-    final newState = state.where((c) => c != city).toList();
-    if (newState.length == previous.length) return;
-
-    state = newState;
-    await _persist(newState, rollbackTo: previous);
+  Future<void> removeCity(String city) {
+    return _enqueue(() async {
+      final next = state
+          .where((c) => c.toLowerCase() != city.toLowerCase())
+          .toList();
+      if (next.length == state.length) return; // nothing matched
+      await _persist(next);
+    });
   }
 
-  // Persists the list, reverting the in-memory state if the write fails so the
-  // UI never diverges from disk.
-  Future<void> _persist(
-    List<String> cities, {
-    required List<String> rollbackTo,
-  }) async {
+  /// Runs [action] after the initial load and any earlier mutation have
+  /// finished, keeping the chain alive even if an action throws.
+  Future<void> _enqueue(Future<void> Function() action) {
+    final run = _queue.then((_) async {
+      await _initialLoad;
+      await action();
+    });
+    _queue = run.catchError((_) {});
+    return run;
+  }
+
+  /// Writes [next] to disk, then reflects it in [state]. If the write fails,
+  /// re-reads disk so in-memory state never diverges from what's persisted.
+  Future<void> _persist(List<String> next) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_key, cities);
+      await prefs.setStringList(_key, next);
+      state = next;
     } catch (_) {
-      state = rollbackTo;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        state = prefs.getStringList(_key) ?? state;
+      } catch (_) {
+        // Storage unreachable entirely — leave state as-is.
+      }
     }
   }
 }

@@ -38,8 +38,10 @@ class WeatherRepository {
     final todayDay = _asMap(today['day']);
 
     // Current local hour at the queried location, used to drop already-elapsed
-    // hours and to highlight the current one.
-    final int currentHour = _hourOf(location['localtime']) ?? 0;
+    // hours and to highlight the current one. Falls back to the device hour
+    // (not 0) so a missing localtime doesn't flag midnight as "now".
+    final int currentHour =
+        _hourOf(location['localtime']) ?? DateTime.now().hour;
 
     final hourlyList = _buildHourly(forecastDays, currentHour);
     final weeklyList = _buildWeekly(forecastDays);
@@ -188,13 +190,14 @@ class WeatherRepository {
       v is String ? v : fallback;
 
   static int _toInt(dynamic v, [int fallback = 0]) {
-    if (v is num) return v.toInt();
+    // Guard non-finite: NaN/Infinity.toInt() throws.
+    if (v is num) return v.isFinite ? v.toInt() : fallback;
     if (v is String) return int.tryParse(v) ?? fallback;
     return fallback;
   }
 
   static double _toDouble(dynamic v, [double fallback = 0.0]) {
-    if (v is num) return v.toDouble();
+    if (v is num) return v.isFinite ? v.toDouble() : fallback;
     if (v is String) return double.tryParse(v) ?? fallback;
     return fallback;
   }
@@ -206,6 +209,8 @@ class WeatherRepository {
     final parts = value.split(' ');
     if (parts.length < 2) return null;
     final hm = parts[1].split(':');
-    return int.tryParse(hm.first);
+    final h = int.tryParse(hm.first);
+    if (h == null || h < 0 || h > 23) return null;
+    return h;
   }
 }
