@@ -69,6 +69,7 @@ flutter:
     - assets/icons/
     - assets/icons/small_icons/
     - assets/icons/big_icons/
+    - assets/onboarding/
     - .env
     
 

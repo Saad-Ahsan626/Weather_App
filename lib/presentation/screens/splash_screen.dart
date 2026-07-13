@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/onboarding_prefs.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/onboarding_screen.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -73,10 +75,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       );
     });
 
+    // Show the feature tour on first launch only, then hand the resolved
+    // outdoor snapshot straight to the room-temperature screen.
+    final bool seenOnboarding = await OnboardingPrefs.hasSeen();
+    if (!mounted) return;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => RoomTempScreen(outdoor: outdoor),
+        builder: (_) => seenOnboarding
+            ? RoomTempScreen(outdoor: outdoor)
+            : OnboardingScreen(outdoor: outdoor),
       ),
     );
   }
