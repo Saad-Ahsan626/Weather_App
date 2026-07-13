@@ -47,10 +47,10 @@ app.*.map.json
 /linux
 /macos
 /windows
-/test
 /web
 /.metadata
-/analysis_options.yaml
 /.idea
 /UI
 .env
+/test
+analysis_options.yaml
