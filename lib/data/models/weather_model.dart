@@ -60,12 +60,12 @@ class WeatherModel {
       sunset: json['sunset'] ?? '',
       windSpeed: (json['wind_speed'] ?? 0.0).toDouble(),
       windDirection: json['wind_direction'] ?? '',
-      windDegree: json['wind_degree'] ?? 0,
+      windDegree: (json['wind_degree'] as num?)?.toInt() ?? 0,
       rainFall: (json['rain_fall'] ?? 0.0).toDouble(),
       feelsLike: (json['feels_like'] ?? 0.0).toDouble(),
-      humidity: json['humidity'] ?? 0,
+      humidity: (json['humidity'] as num?)?.toInt() ?? 0,
       visibility: (json['visibility'] ?? 0.0).toDouble(),
-      pressure: json['pressure'] ?? 0,
+      pressure: (json['pressure'] as num?)?.toInt() ?? 0,
 
       hourlyForecast: json['hourly_forecast'] != null
           ? (json['hourly_forecast'] as List)
@@ -126,11 +126,11 @@ class HourlyForecastModel {
 
   factory HourlyForecastModel.fromJson(Map<String, dynamic> json) {
     return HourlyForecastModel(
-      hour: json['hour'] ?? 12,
+      hour: (json['hour'] as num?)?.toInt() ?? 12,
       amPm: json['am_pm'] ?? 'AM',
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
-      chanceOfRain: json['chance_of_rain'] ?? 0,
+      chanceOfRain: (json['chance_of_rain'] as num?)?.toInt() ?? 0,
       isActive: json['is_active'] ?? false,
     );
   }
@@ -165,7 +165,7 @@ class WeeklyForecastModel {
       day: json['day'] ?? 'Mon',
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
-      chanceOfRain: json['chance_of_rain'] ?? 0,
+      chanceOfRain: (json['chance_of_rain'] as num?)?.toInt() ?? 0,
     );
   }
 

@@ -23,61 +23,32 @@ class WeatherRepository {
   }
 
   WeatherModel _mapToModel(Map<String, dynamic> data) {
-    final current = data['current'];
-    final location = data['location'];
-    final forecast = data['forecast'];
+    // Every nested lookup is coerced defensively: a missing key, a null, or an
+    // unexpected type yields a sensible default instead of throwing and losing
+    // the whole response.
+    final current = _asMap(data['current']);
+    final location = _asMap(data['location']);
+    final forecast = _asMap(data['forecast']);
 
-    final List forecastDays = forecast['forecastday'];
-    final today = forecastDays.isNotEmpty ? forecastDays[0] : null;
-    final todayAstro = today != null ? today['astro'] : null;
-    final todayDay = today != null ? today['day'] : null;
+    final List forecastDays = forecast['forecastday'] is List
+        ? forecast['forecastday'] as List
+        : const [];
+    final today = forecastDays.isNotEmpty ? _asMap(forecastDays[0]) : const {};
+    final todayAstro = _asMap(today['astro']);
+    final todayDay = _asMap(today['day']);
 
-    List<HourlyForecastModel> hourlyList = [];
-    if (today != null && today['hour'] != null) {
-      final List hours = today['hour'];
-      hourlyList = hours.map((hourData) {
-        final timeString = hourData['time'];
-        final hourVal = int.parse(timeString.split(' ')[1].split(':')[0]);
-        final amPm = hourVal >= 12 ? 'PM' : 'AM';
-        final displayHour = hourVal % 12 == 0 ? 12 : hourVal % 12;
+    // Current local hour at the queried location, used to drop already-elapsed
+    // hours and to highlight the current one.
+    final int currentHour = _hourOf(location['localtime']) ?? 0;
 
-        return HourlyForecastModel(
-          hour: displayHour,
-          amPm: amPm,
-          temperature: (hourData['temp_c'] ?? 0.0).toDouble(),
-          iconPath: _mapConditionToAssetPath(
-            hourData['condition']['text'],
-            hourData['is_day'] == 1,
-            isSmall: true,
-          ),
-          chanceOfRain: hourData['chance_of_rain'] ?? 0,
-          isActive: false,
-        );
-      }).toList();
-    }
+    final hourlyList = _buildHourly(forecastDays, currentHour);
+    final weeklyList = _buildWeekly(forecastDays);
 
-    List<WeeklyForecastModel> weeklyList = [];
-    if (forecastDays.isNotEmpty) {
-      weeklyList = forecastDays.map((dayData) {
-        final dateString = dayData['date'];
-        final date = DateTime.parse(dateString);
-        final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        final dayName = weekdays[date.weekday - 1];
-
-        return WeeklyForecastModel(
-          day: dayName,
-          temperature: (dayData['day']['avgtemp_c'] ?? 0.0).toDouble(),
-          iconPath: _mapConditionToAssetPath(
-            dayData['day']['condition']['text'],
-            true,
-          ),
-          chanceOfRain: dayData['day']['daily_chance_of_rain'] ?? 0,
-        );
-      }).toList();
-    }
-
-    final aqiIndex = current['air_quality']?['gb-defra-index'] ?? 1;
-    String aqiText = '1-Low Health Risk';
+    final aqiIndex = _toInt(
+      _asMap(current['air_quality'])['gb-defra-index'],
+      1,
+    );
+    String aqiText;
     if (aqiIndex <= 3) {
       aqiText = '$aqiIndex-Low Health Risk';
     } else if (aqiIndex <= 6) {
@@ -89,32 +60,92 @@ class WeatherRepository {
     }
 
     return WeatherModel(
-      cityName: location['name'] ?? '',
-      temperature: (current['temp_c'] ?? 0.0).toDouble(),
-      weatherCondition: current['condition']['text'] ?? '',
-      highTemp: (todayDay?['maxtemp_c'] ?? 0.0).toDouble(),
-      lowTemp: (todayDay?['mintemp_c'] ?? 0.0).toDouble(),
+      cityName: _str(location['name']),
+      temperature: _toDouble(current['temp_c']),
+      weatherCondition: _str(_asMap(current['condition'])['text']),
+      highTemp: _toDouble(todayDay['maxtemp_c']),
+      lowTemp: _toDouble(todayDay['mintemp_c']),
       iconPath: _mapConditionToAssetPath(
-        current['condition']['text'],
-        current['is_day'] == 1,
+        _str(_asMap(current['condition'])['text']),
+        _toInt(current['is_day']) == 1,
       ),
 
       airQuality: aqiText,
-      uvIndex: (current['uv'] ?? 0.0).toDouble(),
-      sunrise: todayAstro?['sunrise'] ?? '',
-      sunset: todayAstro?['sunset'] ?? '',
-      windSpeed: (current['wind_kph'] ?? 0.0).toDouble(),
-      windDirection: current['wind_dir'] ?? 'N',
-      windDegree: current['wind_degree'] ?? 0,
-      rainFall: (current['precip_mm'] ?? 0.0).toDouble(),
-      feelsLike: (current['feelslike_c'] ?? 0.0).toDouble(),
-      humidity: current['humidity'] ?? 0,
-      visibility: (current['vis_km'] ?? 0.0).toDouble(),
-      pressure: current['pressure_mb']?.toInt() ?? 0,
+      uvIndex: _toDouble(current['uv']),
+      sunrise: _str(todayAstro['sunrise']),
+      sunset: _str(todayAstro['sunset']),
+      windSpeed: _toDouble(current['wind_kph']),
+      windDirection: _str(current['wind_dir'], 'N'),
+      windDegree: _toInt(current['wind_degree']),
+      rainFall: _toDouble(current['precip_mm']),
+      feelsLike: _toDouble(current['feelslike_c']),
+      humidity: _toInt(current['humidity']),
+      visibility: _toDouble(current['vis_km']),
+      pressure: _toInt(current['pressure_mb']),
 
       hourlyForecast: hourlyList,
       weeklyForecast: weeklyList,
     );
+  }
+
+  /// Builds the hourly strip starting at the current local hour and rolling into
+  /// the next forecast day, so it never shows already-elapsed hours and the
+  /// current hour is flagged [isActive]. Capped at 24 entries.
+  List<HourlyForecastModel> _buildHourly(List forecastDays, int currentHour) {
+    final result = <HourlyForecastModel>[];
+    for (
+      var dayIndex = 0;
+      dayIndex < forecastDays.length && result.length < 24;
+      dayIndex++
+    ) {
+      final day = _asMap(forecastDays[dayIndex]);
+      final hours = day['hour'] is List ? day['hour'] as List : const [];
+      final bool isToday = dayIndex == 0;
+      for (final h in hours) {
+        if (result.length >= 24) break;
+        final hourData = _asMap(h);
+        final hourVal = _hourOf(hourData['time']);
+        if (hourVal == null) continue;
+        // On today, skip hours that have already passed.
+        if (isToday && hourVal < currentHour) continue;
+        final amPm = hourVal >= 12 ? 'PM' : 'AM';
+        final displayHour = hourVal % 12 == 0 ? 12 : hourVal % 12;
+        result.add(
+          HourlyForecastModel(
+            hour: displayHour,
+            amPm: amPm,
+            temperature: _toDouble(hourData['temp_c']),
+            iconPath: _mapConditionToAssetPath(
+              _str(_asMap(hourData['condition'])['text']),
+              _toInt(hourData['is_day']) == 1,
+              isSmall: true,
+            ),
+            chanceOfRain: _toInt(hourData['chance_of_rain']),
+            isActive: isToday && hourVal == currentHour,
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
+  List<WeeklyForecastModel> _buildWeekly(List forecastDays) {
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return forecastDays.map((d) {
+      final dayData = _asMap(d);
+      final date = DateTime.tryParse(_str(dayData['date']));
+      final dayName = date != null ? weekdays[date.weekday - 1] : 'Mon';
+      final day = _asMap(dayData['day']);
+      return WeeklyForecastModel(
+        day: dayName,
+        temperature: _toDouble(day['avgtemp_c']),
+        iconPath: _mapConditionToAssetPath(
+          _str(_asMap(day['condition'])['text']),
+          true,
+        ),
+        chanceOfRain: _toInt(day['daily_chance_of_rain']),
+      );
+    }).toList();
   }
 
   String _mapConditionToAssetPath(
@@ -125,20 +156,56 @@ class WeatherRepository {
     final folder = isSmall
         ? 'assets/icons/small_icons'
         : 'assets/icons/big_icons';
-    final lowerCondition = condition.toLowerCase();
+    final c = condition.toLowerCase();
 
-    if (lowerCondition.contains('rain') || lowerCondition.contains('drizzle')) {
+    // The bundled art set is small (rain, storm, cloud/wind), so several
+    // distinct conditions map to the closest-matching icon until more assets
+    // are added. Snow/sleet share the precipitation icon as the nearest fit.
+    if (c.contains('thunder') || c.contains('storm') || c.contains('tornado')) {
+      return '$folder/Tornado.png';
+    }
+    if (c.contains('rain') ||
+        c.contains('drizzle') ||
+        c.contains('sleet') ||
+        c.contains('snow') ||
+        c.contains('ice') ||
+        c.contains('blizzard')) {
       return isDay
           ? '$folder/Sun cloud mid rain.png'
           : '$folder/Moon cloud mid rain.png';
-    } else if (lowerCondition.contains('tornado') ||
-        lowerCondition.contains('storm') ||
-        lowerCondition.contains('thunder')) {
-      return '$folder/Tornado.png';
-    } else {
-      return isDay
-          ? '$folder/Sun cloud angled rain.png'
-          : '$folder/Moon cloud fast wind.png';
     }
+    // clear / sunny / cloudy / overcast / fog / mist
+    return isDay
+        ? '$folder/Sun cloud angled rain.png'
+        : '$folder/Moon cloud fast wind.png';
+  }
+
+  // --- Coercion helpers ------------------------------------------------------
+
+  static Map _asMap(dynamic v) => v is Map ? v : const {};
+
+  static String _str(dynamic v, [String fallback = '']) =>
+      v is String ? v : fallback;
+
+  static int _toInt(dynamic v, [int fallback = 0]) {
+    if (v is num) return v.toInt();
+    if (v is String) return int.tryParse(v) ?? fallback;
+    return fallback;
+  }
+
+  static double _toDouble(dynamic v, [double fallback = 0.0]) {
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v) ?? fallback;
+    return fallback;
+  }
+
+  /// Extracts the hour (0-23) from a `"yyyy-MM-dd HH:mm"` timestamp, tolerating
+  /// missing/malformed values.
+  static int? _hourOf(dynamic value) {
+    if (value is! String) return null;
+    final parts = value.split(' ');
+    if (parts.length < 2) return null;
+    final hm = parts[1].split(':');
+    return int.tryParse(hm.first);
   }
 }
