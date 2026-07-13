@@ -86,6 +86,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _index = 0;
+  bool _navigating = false; // guards against double-tapping "Get Started"
 
   int get _pageCount => _pages.length + 1; // + the collage hero
   bool get _isLast => _index == _pageCount - 1;
@@ -108,6 +109,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
+    if (_navigating) return; // don't push a second route on a double-tap
+    _navigating = true;
     await OnboardingPrefs.markSeen();
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -338,10 +341,17 @@ class _CollageHero extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Stack(
-            children: [
-              for (final tile in _tiles) _ScatterTile(spec: tile),
-              Center(
+          // Scale the fixed tile sizes to the available width so the collage
+          // stays balanced on small phones and large tablets instead of
+          // overlapping the wordmark or leaving big empty margins.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final double scale = (constraints.maxWidth / 390).clamp(0.8, 1.4);
+              return Stack(
+                children: [
+                  for (final tile in _tiles)
+                    _ScatterTile(spec: tile, scale: scale),
+                  Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -378,7 +388,9 @@ class _CollageHero extends StatelessWidget {
                   ],
                 ),
               ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -389,7 +401,8 @@ class _CollageHero extends StatelessWidget {
 /// A single rotated, shadowed screenshot tile positioned in the collage.
 class _ScatterTile extends StatelessWidget {
   final _ScatterSpec spec;
-  const _ScatterTile({required this.spec});
+  final double scale;
+  const _ScatterTile({required this.spec, this.scale = 1.0});
 
   @override
   Widget build(BuildContext context) {
@@ -398,8 +411,8 @@ class _ScatterTile extends StatelessWidget {
       child: Transform.rotate(
         angle: spec.angle,
         child: Container(
-          width: spec.width,
-          height: spec.height,
+          width: spec.width * scale,
+          height: spec.height * scale,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             boxShadow: [

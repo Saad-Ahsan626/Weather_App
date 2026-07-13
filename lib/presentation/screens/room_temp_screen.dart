@@ -11,6 +11,13 @@ import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
 
+// Target-temperature bounds, shared between the selection clamp and the slider
+// so the two can't drift and push `_targetTemp` outside the slider's range
+// (which trips SleekCircularSlider's min<=value<=max assertion).
+const double _kAcMinTemp = 16.0;
+const double _kHeaterMinTemp = 10.0;
+const double _kMaxTemp = 30.0;
+
 class RoomTempScreen extends ConsumerStatefulWidget {
   final OutdoorConditions outdoor;
   const RoomTempScreen({super.key, required this.outdoor});
@@ -74,7 +81,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
       context: context,
       initialTime: _startTime ?? TimeOfDay.now(),
     );
-    if (time != null) setState(() => _startTime = time);
+    if (time != null && mounted) setState(() => _startTime = time);
   }
 
   @override
@@ -170,9 +177,12 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                       setState(() {
                         _climateSystem = val;
                         if (_climateSystem == 'Air Conditioner') {
-                          _targetTemp = _targetTemp.clamp(16.0, 30.0);
+                          _targetTemp = _targetTemp.clamp(_kAcMinTemp, _kMaxTemp);
                         } else if (_climateSystem == 'Heater') {
-                          _targetTemp = _targetTemp.clamp(10.0, 30.0);
+                          _targetTemp = _targetTemp.clamp(
+                            _kHeaterMinTemp,
+                            _kMaxTemp,
+                          );
                         }
                       });
                     },
@@ -529,7 +539,7 @@ class ThermostatMockup extends StatelessWidget {
         ? const [Colors.cyanAccent, Colors.blueAccent]
         : const [Colors.orangeAccent, Colors.deepOrange];
     final IconData icon = isAC ? Icons.ac_unit : Icons.local_fire_department;
-    final double minTemp = isAC ? 16.0 : 10.0;
+    final double minTemp = isAC ? _kAcMinTemp : _kHeaterMinTemp;
 
     return GlassContainer(
       borderRadius: AppRadii.xl,
@@ -554,7 +564,7 @@ class ThermostatMockup extends StatelessWidget {
           const SizedBox(height: AppSpacing.xxl),
           SleekCircularSlider(
             min: minTemp,
-            max: 30.0,
+            max: _kMaxTemp,
             initialValue: targetTemp,
             appearance: CircularSliderAppearance(
               size: 200,

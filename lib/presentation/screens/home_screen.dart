@@ -1,9 +1,11 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/temperature.dart';
+import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
@@ -62,9 +64,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 200,
                       child: Center(child: HeaderSkeleton()),
                     ),
-                    // The full error explanation lives in the sheet below; keep
-                    // this header area empty so the message isn't duplicated.
-                    error: (err, stack) => const SizedBox(height: 200),
+                    // The full error explanation lives in the sheet below. If
+                    // the user has already computed an indoor estimate, surface
+                    // it here so the number they calculated isn't lost when the
+                    // weather fetch failed; otherwise keep the area empty.
+                    error: (err, stack) {
+                      final estimate = ref.watch(roomTempViewModelProvider);
+                      if (estimate == null) {
+                        return const SizedBox(height: 200);
+                      }
+                      return _IndoorEstimateHeader(
+                        indoorC: estimate.indoorTemp,
+                        unit: ref.watch(tempUnitProvider),
+                      );
+                    },
                     data: (weather) {
                       final homeCity = ref
                           .read(weatherViewModelProvider.notifier)
@@ -216,6 +229,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Header shown when the weather fetch failed but the user has already computed
+/// an indoor estimate — so their calculated number is still visible.
+class _IndoorEstimateHeader extends StatelessWidget {
+  final double indoorC;
+  final TempUnit unit;
+
+  const _IndoorEstimateHeader({required this.indoorC, required this.unit});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 200,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            AppStrings.indoorEstimateLabel,
+            style: TextStyle(
+              color: AppColors.textWhite.withValues(alpha: 0.7),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            formatTemp(indoorC, unit),
+            style: const TextStyle(
+              color: AppColors.textWhite,
+              fontSize: 64,
+              fontWeight: FontWeight.w300,
+            ),
           ),
         ],
       ),

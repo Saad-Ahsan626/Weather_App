@@ -108,6 +108,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             child: Image.asset(
               'assets/images/splash_screen.jpeg',
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.secondaryPurple),
             ),
           ),
 
@@ -127,6 +129,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       width: 260,
                       height: 200,
                       fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.thermostat_auto_rounded,
+                        size: 120,
+                        color: AppColors.textWhite,
+                      ),
                     ),
 
                     const Text(

@@ -42,11 +42,6 @@ class AppStrings {
   static const String onboardHeroHeadline =
       'Everything about the weather\noutside — and the comfort inside.';
 
-  static const String onboard1Title = 'Welcome to\nRoom Temperature';
-  static const String onboard1Body =
-      'Live, local weather and a smart estimate of how warm it actually feels '
-      'inside your room.';
-
   static const String onboard2Title = 'Weather Where You Are';
   static const String onboard2Body =
       'Automatic conditions for your exact location, with hour-by-hour and '
@@ -67,6 +62,7 @@ class AppStrings {
   static const String weeklyForecast = 'Weekly Forecast';
   static const String outdoorLabel = 'OUTDOOR';
   static const String indoorLabel = 'INDOOR';
+  static const String indoorEstimateLabel = 'ESTIMATED INDOOR';
   static const String genericError = 'Oops! Something went wrong.';
   static const String retry = 'Retry';
 
