@@ -57,22 +57,33 @@ class PrimaryButton extends StatelessWidget {
               borderRadius: radius,
               child: SizedBox(
                 height: 56,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, color: AppColors.textWhite, size: 22),
-                      const SizedBox(width: AppSpacing.md),
-                    ],
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: AppColors.textWhite,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                width: double.infinity,
+                // Scale the content down rather than overflow when the label
+                // outgrows a narrow button (small phones + large text scale).
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (icon != null) ...[
+                          Icon(icon, color: AppColors.textWhite, size: 22),
+                          const SizedBox(width: AppSpacing.md),
+                        ],
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            color: AppColors.textWhite,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
