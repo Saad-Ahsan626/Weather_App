@@ -70,6 +70,8 @@ flutter:
     - assets/icons/small_icons/
     - assets/icons/big_icons/
     - assets/onboarding/
+    - assets/home_screen/
+    - assets/room_temperature/
     - .env
     
 
