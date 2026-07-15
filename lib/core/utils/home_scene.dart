@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weather_app/core/utils/day_night.dart';
 import 'package:weather_app/core/utils/weather_scene.dart';
 
 /// Everything the home screen needs to dress itself for the current weather: the
@@ -78,9 +79,7 @@ HomeScene homeSceneFor(String condition, bool isDay) {
 /// Neutral scene for when there is no weather yet (loading / error), picked from
 /// the device clock so the screen isn't jarringly wrong before data arrives.
 HomeScene fallbackHomeScene() {
-  final int hour = DateTime.now().hour;
-  final bool isDay = hour >= 6 && hour < 18;
-  return isDay
+  return isDaytime()
       ? _scene('sunny.jpeg', _darkInk, _sunnyAccent)
       : _scene('night.jpeg', Colors.white, _nightAccent);
 }

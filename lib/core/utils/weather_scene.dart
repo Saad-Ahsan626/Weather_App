@@ -14,7 +14,9 @@ WeatherSceneKind weatherSceneKind(String condition, bool isDay) {
 
   // Wintry precipitation first, so "sleet"/"ice" don't fall through to rain.
   if (has(['snow', 'blizzard', 'sleet', 'ice'])) return WeatherSceneKind.snow;
-  if (has(['rain', 'drizzle', 'shower', 'thunder'])) return WeatherSceneKind.rain;
+  if (has(['rain', 'drizzle', 'shower', 'thunder'])) {
+    return WeatherSceneKind.rain;
+  }
   if (has(['fog', 'mist', 'haze'])) return WeatherSceneKind.fog;
   if (has(['cloud', 'overcast'])) {
     return isDay ? WeatherSceneKind.fog : WeatherSceneKind.night;

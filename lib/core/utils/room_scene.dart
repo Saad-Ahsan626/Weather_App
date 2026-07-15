@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:weather_app/core/utils/day_night.dart';
 import 'package:weather_app/core/utils/weather_scene.dart';
 
 /// Everything the room-temperature screen needs to dress itself for the current
@@ -69,7 +70,5 @@ RoomScene roomSceneFor(String condition, bool isDay) {
 /// Neutral scene for when there is no weather yet (loading / error), from the
 /// device clock so the screen isn't jarringly wrong before data arrives.
 RoomScene fallbackRoomScene() {
-  final int hour = DateTime.now().hour;
-  final bool isDay = hour >= 6 && hour < 18;
-  return isDay ? _light('day.jpeg') : _dark('night.jpeg');
+  return isDaytime() ? _light('day.jpeg') : _dark('night.jpeg');
 }
