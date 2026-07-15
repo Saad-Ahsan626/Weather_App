@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
-import 'package:weather_app/core/utils/home_scene.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
@@ -34,31 +34,33 @@ class _HomeScreenState extends State<HomeScreen> {
           // Full-scene background chosen from the current weather — of the home
           // city or whichever saved city is being viewed. Cross-fades on change,
           // so switching to a rainy saved city slides into the rainy scene.
+          // RepaintBoundary isolates the full-screen scene into its own raster
+          // layer so the sheet's BackdropFilter (which samples what's behind it)
+          // doesn't force the big image to repaint on every drag frame.
           Positioned.fill(
-            child: Consumer(
-              builder: (context, ref, child) {
-                final data = ref.watch(weatherViewModelProvider).asData?.value;
-                final scene = data != null
-                    ? homeSceneFor(data.weatherCondition, data.isDay)
-                    : fallbackHomeScene();
-                return AnimatedSwitcher(
-                  duration: AppDurations.medium,
-                  // Default AnimatedSwitcher uses a *loose* Stack, which lets the
-                  // image size to its own aspect (letterboxed). Expand so
-                  // BoxFit.cover fills the whole screen.
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    fit: StackFit.expand,
-                    children: [...previousChildren, ?currentChild],
-                  ),
-                  child: Image.asset(
-                    scene.background,
-                    key: ValueKey(scene.background),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const ColoredBox(color: AppColors.backgroundDark),
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: Consumer(
+                builder: (context, ref, child) {
+                  final scene = ref.watch(homeSceneProvider);
+                  return AnimatedSwitcher(
+                    duration: AppDurations.medium,
+                    // Default AnimatedSwitcher uses a *loose* Stack, which lets
+                    // the image size to its own aspect (letterboxed). Expand so
+                    // BoxFit.cover fills the whole screen.
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: Image.asset(
+                      scene.background,
+                      key: ValueKey(scene.background),
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const ColoredBox(color: AppColors.backgroundDark),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
 
@@ -86,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (estimate == null) {
                         return const SizedBox(height: 200);
                       }
-                      final scene = fallbackHomeScene();
+                      final scene = ref.watch(homeSceneProvider);
                       return _IndoorEstimateHeader(
                         indoorC: estimate.indoorTemp,
                         unit: ref.watch(tempUnitProvider),
@@ -95,10 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                     data: (weather) {
-                      final scene = homeSceneFor(
-                        weather.weatherCondition,
-                        weather.isDay,
-                      );
+                      final scene = ref.watch(homeSceneProvider);
                       final homeCity = ref
                           .read(weatherViewModelProvider.notifier)
                           .homeCity;
@@ -134,13 +133,8 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (context, scrollController) {
               return Consumer(
                 builder: (context, ref, _) {
-                  final data = ref
-                      .watch(weatherViewModelProvider)
-                      .asData
-                      ?.value;
-                  final scene = data != null
-                      ? homeSceneFor(data.weatherCondition, data.isDay)
-                      : fallbackHomeScene();
+                  // Cached scene lookup — no recompute/allocation per drag frame.
+                  final scene = ref.watch(homeSceneProvider);
                   return ClipRRect(
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(40),

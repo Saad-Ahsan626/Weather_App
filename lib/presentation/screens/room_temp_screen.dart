@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
-import 'package:weather_app/core/utils/room_scene.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
-import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
@@ -88,11 +87,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Dress the screen for the current weather at the resolved location.
-    final data = ref.watch(weatherViewModelProvider).asData?.value;
-    final scene = data != null
-        ? roomSceneFor(data.weatherCondition, data.isDay)
-        : fallbackRoomScene();
+    // Dress the screen for the current weather at the resolved location. The
+    // scene is memoized in a provider, so watching it here only rebuilds the
+    // screen when the weather scene actually changes — not on every chip tap.
+    final scene = ref.watch(roomSceneProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -117,12 +115,16 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
       ),
       body: Stack(
         children: [
+          // Isolated into its own layer so the stacked glass BackdropFilters
+          // above it don't force the full-screen image to repaint.
           Positioned.fill(
-            child: Image.asset(
-              scene.background,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  const ColoredBox(color: AppColors.backgroundDark),
+            child: RepaintBoundary(
+              child: Image.asset(
+                scene.background,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const ColoredBox(color: AppColors.backgroundDark),
+              ),
             ),
           ),
           SafeArea(
@@ -187,7 +189,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                       setState(() {
                         _climateSystem = val;
                         if (_climateSystem == 'Air Conditioner') {
-                          _targetTemp = _targetTemp.clamp(_kAcMinTemp, _kMaxTemp);
+                          _targetTemp = _targetTemp.clamp(
+                            _kAcMinTemp,
+                            _kMaxTemp,
+                          );
                         } else if (_climateSystem == 'Heater') {
                           _targetTemp = _targetTemp.clamp(
                             _kHeaterMinTemp,
@@ -225,8 +230,13 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               climateSystem: _climateSystem,
                               targetTemp: _targetTemp,
                               startTime: _startTime,
-                              onTempChanged: (val) =>
-                                  setState(() => _targetTemp = val),
+                              // No setState: the slider paints its own value
+                              // label internally, and _targetTemp is only read
+                              // on Calculate and when switching systems. Skipping
+                              // the rebuild keeps every drag frame from
+                              // re-rendering the background image and the stacked
+                              // glass BackdropFilters.
+                              onTempChanged: (val) => _targetTemp = val,
                               onSelectTime: _pickStartTime,
                             ),
                           ),
@@ -489,10 +499,7 @@ class _ChoiceChip extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: selected
               ? const LinearGradient(
-                  colors: [
-                    AppColors.primaryPurple,
-                    AppColors.accentPurple,
-                  ],
+                  colors: [AppColors.primaryPurple, AppColors.accentPurple],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
@@ -500,9 +507,7 @@ class _ChoiceChip extends StatelessWidget {
           color: selected ? null : ink.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(
-            color: selected
-                ? Colors.transparent
-                : ink.withValues(alpha: 0.28),
+            color: selected ? Colors.transparent : ink.withValues(alpha: 0.28),
           ),
           boxShadow: selected
               ? [
