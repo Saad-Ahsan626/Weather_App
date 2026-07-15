@@ -1,12 +1,14 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/room_scene.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
@@ -86,17 +88,27 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Dress the screen for the current weather at the resolved location.
+    final data = ref.watch(weatherViewModelProvider).asData?.value;
+    final scene = data != null
+        ? roomSceneFor(data.weatherCondition, data.isDay)
+        : fallbackRoomScene();
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       extendBody: true,
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const FittedBox(
+        systemOverlayStyle: scene.isLight
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        iconTheme: IconThemeData(color: scene.ink),
+        title: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
             AppStrings.roomTempTitle,
             style: TextStyle(
-              color: AppColors.textWhite,
+              color: scene.ink,
               fontSize: 20,
               fontWeight: FontWeight.w600,
             ),
@@ -107,18 +119,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/background.png',
+              scene.background,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) =>
                   const ColoredBox(color: AppColors.backgroundDark),
-            ),
-          ),
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-              child: Container(
-                color: Colors.black.withValues(alpha: AppOpacities.scrim),
-              ),
             ),
           ),
           SafeArea(
@@ -132,12 +136,12 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: AppSpacing.xl),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xl),
                     child: Text(
                       AppStrings.roomTempIntro,
                       style: TextStyle(
-                        color: AppColors.textWhite,
+                        color: scene.inkMuted,
                         fontSize: 15,
                         height: 1.4,
                         fontWeight: FontWeight.w400,
@@ -154,6 +158,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     itemIcons: _roomSizeIcons,
                     selected: _roomSize,
                     onChanged: (val) => setState(() => _roomSize = val),
+                    ink: scene.ink,
+                    inkMuted: scene.inkMuted,
+                    cardColor: scene.cardColor,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -164,6 +171,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     itemIcons: _sunlightIcons,
                     selected: _sunlight,
                     onChanged: (val) => setState(() => _sunlight = val),
+                    ink: scene.ink,
+                    inkMuted: scene.inkMuted,
+                    cardColor: scene.cardColor,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -186,6 +196,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                         }
                       });
                     },
+                    ink: scene.ink,
+                    inkMuted: scene.inkMuted,
+                    cardColor: scene.cardColor,
                   ),
                   AnimatedSwitcher(
                     duration: AppDurations.medium,
@@ -358,6 +371,11 @@ class _ChoiceSection extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onChanged;
 
+  /// Adaptive colors for the current weather scene.
+  final Color ink;
+  final Color inkMuted;
+  final Color cardColor;
+
   const _ChoiceSection({
     required this.icon,
     required this.label,
@@ -366,12 +384,16 @@ class _ChoiceSection extends StatelessWidget {
     required this.itemIcons,
     required this.selected,
     required this.onChanged,
+    required this.ink,
+    required this.inkMuted,
+    required this.cardColor,
   });
 
   @override
   Widget build(BuildContext context) {
     return GlassContainer(
       borderRadius: AppRadii.xl,
+      color: cardColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -393,18 +415,15 @@ class _ChoiceSection extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(
-                        color: AppColors.textWhite,
+                      style: TextStyle(
+                        color: ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
                       hint,
-                      style: TextStyle(
-                        color: AppColors.textWhite.withValues(alpha: 0.6),
-                        fontSize: 12.5,
-                      ),
+                      style: TextStyle(color: inkMuted, fontSize: 12.5),
                     ),
                   ],
                 ),
@@ -421,6 +440,7 @@ class _ChoiceSection extends StatelessWidget {
                 icon: itemIcons[item],
                 selected: item == selected,
                 onTap: () => onChanged(item),
+                ink: ink,
               );
             }).toList(),
           ),
@@ -438,18 +458,25 @@ class _ChoiceChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// Ink color of the surrounding scene, used for the unselected (outlined)
+  /// state so the chip reads on both light and dark cards.
+  final Color ink;
+
   const _ChoiceChip({
     required this.label,
     required this.icon,
     required this.selected,
     required this.onTap,
+    required this.ink,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Selected chips keep the purple gradient + white; unselected chips take the
+    // scene ink so they stay legible on a light or dark card.
     final Color contentColor = selected
         ? AppColors.textWhite
-        : AppColors.textWhite.withValues(alpha: 0.75);
+        : ink.withValues(alpha: 0.85);
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
@@ -470,14 +497,12 @@ class _ChoiceChip extends StatelessWidget {
                   end: Alignment.bottomRight,
                 )
               : null,
-          color: selected
-              ? null
-              : AppColors.textWhite.withValues(alpha: 0.08),
+          color: selected ? null : ink.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(
             color: selected
                 ? Colors.transparent
-                : AppColors.textWhite.withValues(alpha: 0.25),
+                : ink.withValues(alpha: 0.28),
           ),
           boxShadow: selected
               ? [
@@ -544,6 +569,9 @@ class ThermostatMockup extends StatelessWidget {
     return GlassContainer(
       borderRadius: AppRadii.xl,
       padding: const EdgeInsets.all(AppSpacing.xxl),
+      // Kept a dark glass on every scene so the white dial/labels stay legible
+      // even on the bright sunny/foggy backgrounds.
+      color: AppColors.secondaryPurple.withValues(alpha: 0.55),
       child: Column(
         children: [
           Row(
