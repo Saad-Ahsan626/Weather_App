@@ -23,6 +23,11 @@ class CityDataCard extends ConsumerWidget {
   /// stays a pure function of its inputs.
   final bool isHomeCity;
 
+  /// Primary/secondary ink colors, chosen by the parent to stay legible on the
+  /// current weather background (dark ink on bright skies, white on dark ones).
+  final Color foreground;
+  final Color foregroundMuted;
+
   const CityDataCard({
     super.key,
     required this.cityName,
@@ -31,6 +36,8 @@ class CityDataCard extends ConsumerWidget {
     required this.highTempC,
     required this.lowTempC,
     this.isHomeCity = false,
+    this.foreground = AppColors.textWhite,
+    this.foregroundMuted = Colors.white70,
   });
 
   @override
@@ -47,8 +54,8 @@ class CityDataCard extends ConsumerWidget {
           Text(
             cityName,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textWhite,
+            style: TextStyle(
+              color: foreground,
               fontSize: 34,
               fontWeight: FontWeight.w400,
               letterSpacing: 0.5,
@@ -65,10 +72,10 @@ class CityDataCard extends ConsumerWidget {
                       children: [
                         Column(
                           children: [
-                            const Text(
+                            Text(
                               AppStrings.outdoorLabel,
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: foregroundMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.2,
@@ -76,8 +83,8 @@ class CityDataCard extends ConsumerWidget {
                             ),
                             Text(
                               formatTemp(temperatureC, unit),
-                              style: const TextStyle(
-                                color: AppColors.textWhite,
+                              style: TextStyle(
+                                color: foreground,
                                 fontSize: 40,
                                 fontWeight: FontWeight.w200,
                                 height: 1.1,
@@ -86,14 +93,18 @@ class CityDataCard extends ConsumerWidget {
                           ],
                         ),
                         const SizedBox(width: 20),
-                        Container(height: 40, width: 1, color: Colors.white30),
+                        Container(
+                          height: 40,
+                          width: 1,
+                          color: foreground.withValues(alpha: 0.3),
+                        ),
                         const SizedBox(width: 20),
                         Column(
                           children: [
-                            const Text(
+                            Text(
                               AppStrings.indoorLabel,
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: foregroundMuted,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1.2,
@@ -101,8 +112,8 @@ class CityDataCard extends ConsumerWidget {
                             ),
                             Text(
                               formatTemp(indoorTemp, unit),
-                              style: const TextStyle(
-                                color: AppColors.textWhite,
+                              style: TextStyle(
+                                color: foreground,
                                 fontSize: 40,
                                 fontWeight: FontWeight.w300,
                                 height: 1.1,
@@ -114,8 +125,8 @@ class CityDataCard extends ConsumerWidget {
                     )
                   : Text(
                       formatTemp(temperatureC, unit),
-                      style: const TextStyle(
-                        color: AppColors.textWhite,
+                      style: TextStyle(
+                        color: foreground,
                         fontSize: 40,
                         fontWeight: FontWeight.w200,
                         height: 1.1,
@@ -138,7 +149,7 @@ class CityDataCard extends ConsumerWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               style: TextStyle(
-                color: AppColors.textWhite.withValues(alpha: 0.6),
+                color: foregroundMuted,
                 fontSize: 20,
                 fontWeight: FontWeight.w500,
               ),
@@ -149,8 +160,8 @@ class CityDataCard extends ConsumerWidget {
           Text(
             'H:${formatTemp(highTempC, unit)}   L:${formatTemp(lowTempC, unit)}',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textWhite,
+            style: TextStyle(
+              color: foreground,
               fontSize: 20,
               fontWeight: FontWeight.w500,
             ),

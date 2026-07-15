@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/presentation/widgets/hourly_badge.dart';
+import 'package:weather_app/presentation/widgets/scene_theme.dart';
 
 class WeeklyBadge extends StatelessWidget {
   final String day;
@@ -23,6 +24,8 @@ class WeeklyBadge extends StatelessWidget {
     final responsiveWidth = (screenWidth * 0.20).clamp(65.0, 90.0);
 
     final responsiveHeight = responsiveWidth * 1.875;
+    // Tint to the current weather scene (falls back to the app accent).
+    final accent = SceneTheme.accentOf(context);
 
     return Container(
       width: responsiveWidth,
@@ -34,8 +37,8 @@ class WeeklyBadge extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppColors.accentPurple.withValues(alpha: 0.6),
-            AppColors.accentPurple.withValues(alpha: 0.8),
+            accent.withValues(alpha: 0.6),
+            accent.withValues(alpha: 0.85),
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/presentation/widgets/scene_theme.dart';
 
 class HourlyBadge extends StatelessWidget {
   final int hour;
@@ -24,6 +25,8 @@ class HourlyBadge extends StatelessWidget {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final responsiveWidth = (screenWidth * 0.20).clamp(65.0, 90.0);
     final responsiveHeight = responsiveWidth * 1.875;
+    // Tint to the current weather scene (falls back to the app accent).
+    final accent = SceneTheme.accentOf(context);
 
     return Container(
       width: responsiveWidth,
@@ -33,13 +36,13 @@ class HourlyBadge extends StatelessWidget {
         horizontal: responsiveWidth * 0.05,
       ),
       decoration: BoxDecoration(
-        color: isActive ? AppColors.primaryPurple : null,
+        color: isActive ? accent : null,
         gradient: isActive
             ? null
             : LinearGradient(
                 colors: [
-                  AppColors.accentPurple.withValues(alpha: 0.6),
-                  AppColors.accentPurple.withValues(alpha: 0.8),
+                  accent.withValues(alpha: 0.6),
+                  accent.withValues(alpha: 0.85),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -51,7 +54,7 @@ class HourlyBadge extends StatelessWidget {
         boxShadow: isActive
             ? [
                 BoxShadow(
-                  color: AppColors.primaryPurple.withValues(alpha: 0.5),
+                  color: accent.withValues(alpha: 0.5),
                   blurRadius: 15,
                   offset: const Offset(0, 8),
                 ),

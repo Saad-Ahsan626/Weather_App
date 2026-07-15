@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
+import 'package:weather_app/presentation/widgets/scene_theme.dart';
 
 class WeatherCard extends StatelessWidget {
   final String title;
@@ -19,13 +20,15 @@ class WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Tint the card to the current weather scene (falls back to the app accent).
+    final fill = SceneTheme.accentOf(context).withValues(alpha: 0.5);
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Container(
         width: double.infinity,
 
         decoration: BoxDecoration(
-          color: AppColors.secondaryPurple.withValues(alpha: 0.6),
+          color: fill,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.15),
