@@ -6,6 +6,10 @@ class WeatherModel {
   final double lowTemp;
   final String iconPath;
 
+  /// Whether it is daytime at the location (from the API's `is_day`). Drives the
+  /// day/night home background for clear/cloudy conditions.
+  final bool isDay;
+
   final String airQuality;
   final double uvIndex;
   final String sunrise;
@@ -29,6 +33,7 @@ class WeatherModel {
     required this.highTemp,
     required this.lowTemp,
     required this.iconPath,
+    this.isDay = true,
     required this.airQuality,
     required this.uvIndex,
     required this.sunrise,
@@ -53,6 +58,7 @@ class WeatherModel {
       highTemp: (json['high_temp'] ?? 0.0).toDouble(),
       lowTemp: (json['low_temp'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
+      isDay: json['is_day'] ?? true,
 
       airQuality: json['air_quality'] ?? '',
       uvIndex: (json['uv_index'] ?? 0.0).toDouble(),
@@ -89,6 +95,7 @@ class WeatherModel {
       'high_temp': highTemp,
       'low_temp': lowTemp,
       'icon_path': iconPath,
+      'is_day': isDay,
       'air_quality': airQuality,
       'uv_index': uvIndex,
       'sunrise': sunrise,

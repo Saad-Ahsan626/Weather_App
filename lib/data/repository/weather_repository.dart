@@ -71,6 +71,7 @@ class WeatherRepository {
         _str(_asMap(current['condition'])['text']),
         _toInt(current['is_day']) == 1,
       ),
+      isDay: _toInt(current['is_day']) == 1,
 
       airQuality: aqiText,
       uvIndex: _toDouble(current['uv']),
