@@ -14,7 +14,9 @@ class CustomBottomNav extends ConsumerWidget {
     final double height = MediaQuery.of(context).size.height;
 
     return Container(
-      height: height * 0.08,
+      // Floor the bar height so the 56px "+" circle always fits (it overflowed
+      // on very short screens where height * 0.08 fell below 56).
+      height: (height * 0.08).clamp(64.0, 88.0),
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.transparent,

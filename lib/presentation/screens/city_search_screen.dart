@@ -225,14 +225,21 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                display,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+              // Expanded + ellipsis so a very long city name can't push the
+              // chevron off the tile.
+              Expanded(
+                child: Text(
+                  display,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.md),
               const Icon(Icons.chevron_right, color: Colors.white),
             ],
           ),
