@@ -280,13 +280,17 @@ class _OutdoorSummary extends StatelessWidget {
                 color: AppColors.textWhite.withValues(alpha: 0.6),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Text(
-                AppStrings.outdoorNowLabel,
-                style: TextStyle(
-                  color: AppColors.textWhite.withValues(alpha: 0.6),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
+              Flexible(
+                child: Text(
+                  AppStrings.outdoorNowLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.textWhite.withValues(alpha: 0.6),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ],
@@ -295,17 +299,28 @@ class _OutdoorSummary extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                '${outdoor.currentTemp.round()}°',
-                style: const TextStyle(
-                  color: AppColors.textWhite,
-                  fontSize: 52,
-                  fontWeight: FontWeight.w300,
-                  height: 1.0,
+              // scaleDown so the big number shrinks on a narrow card instead of
+              // squeezing the stats column to a negative width (which overflowed
+              // the inline-stat rows).
+              Flexible(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${outdoor.currentTemp.round()}°',
+                    style: const TextStyle(
+                      color: AppColors.textWhite,
+                      fontSize: 52,
+                      fontWeight: FontWeight.w300,
+                      height: 1.0,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.xl),
               Expanded(
+                flex: 4,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -441,18 +456,26 @@ class _ChoiceSection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: items.map((item) {
-              return _ChoiceChip(
-                label: item,
-                icon: itemIcons[item],
-                selected: item == selected,
-                onTap: () => onChanged(item),
-                ink: ink,
+          // LayoutBuilder gives each chip a hard max width (the card's content
+          // width) so a long label + icon can never exceed the row — the chip
+          // shrinks its label instead of overflowing.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: items.map((item) {
+                  return _ChoiceChip(
+                    label: item,
+                    icon: itemIcons[item],
+                    selected: item == selected,
+                    onTap: () => onChanged(item),
+                    ink: ink,
+                    maxWidth: constraints.maxWidth,
+                  );
+                }).toList(),
               );
-            }).toList(),
+            },
           ),
         ],
       ),
@@ -472,12 +495,17 @@ class _ChoiceChip extends StatelessWidget {
   /// state so the chip reads on both light and dark cards.
   final Color ink;
 
+  /// Hard cap on the chip's width (the card's content width) so its label can
+  /// never push the chip past the row edge.
+  final double maxWidth;
+
   const _ChoiceChip({
     required this.label,
     required this.icon,
     required this.selected,
     required this.onTap,
     required this.ink,
+    required this.maxWidth,
   });
 
   @override
@@ -492,6 +520,7 @@ class _ChoiceChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppDurations.fast,
         curve: Curves.easeInOut,
+        constraints: BoxConstraints(maxWidth: maxWidth),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -526,12 +555,16 @@ class _ChoiceChip extends StatelessWidget {
               Icon(icon, size: 16, color: contentColor),
               const SizedBox(width: AppSpacing.sm),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                color: contentColor,
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: contentColor,
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
               ),
             ),
           ],
