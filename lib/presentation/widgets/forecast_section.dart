@@ -38,15 +38,22 @@ class _ForecastSectionState extends State<ForecastSection> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _ToggleLabel(
-                text: AppStrings.hourlyForecast,
-                selected: _isHourlySelected,
-                onTap: () => setState(() => _isHourlySelected = true),
+              // Flexible so the two labels shrink-to-fit instead of overflowing
+              // the row on narrow screens / large text scales.
+              Flexible(
+                child: _ToggleLabel(
+                  text: AppStrings.hourlyForecast,
+                  selected: _isHourlySelected,
+                  onTap: () => setState(() => _isHourlySelected = true),
+                ),
               ),
-              _ToggleLabel(
-                text: AppStrings.weeklyForecast,
-                selected: !_isHourlySelected,
-                onTap: () => setState(() => _isHourlySelected = false),
+              const SizedBox(width: 12),
+              Flexible(
+                child: _ToggleLabel(
+                  text: AppStrings.weeklyForecast,
+                  selected: !_isHourlySelected,
+                  onTap: () => setState(() => _isHourlySelected = false),
+                ),
               ),
             ],
           ),
@@ -54,9 +61,15 @@ class _ForecastSectionState extends State<ForecastSection> {
         const SizedBox(height: 10),
         Divider(color: Colors.white.withValues(alpha: 0.2), thickness: 1),
         const SizedBox(height: 20),
-        SizedBox(
-          height: 160,
-          child: _isHourlySelected ? _buildHourly() : _buildWeekly(),
+        // Clamp text scaling on the fixed-height forecast strip so the badges
+        // stay tidy and can't overflow their 160px row at large accessibility
+        // text sizes.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: SizedBox(
+            height: 160,
+            child: _isHourlySelected ? _buildHourly() : _buildWeekly(),
+          ),
         ),
       ],
     );
@@ -124,14 +137,21 @@ class _ToggleLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Text(
-        text,
-        style: TextStyle(
-          color: selected
-              ? AppColors.textWhite
-              : AppColors.textWhite.withValues(alpha: 0.6),
-          fontSize: 16,
-          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+      // scaleDown keeps the full label but shrinks it to fit its (Flexible)
+      // slot rather than overflowing.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: TextStyle(
+            color: selected
+                ? AppColors.textWhite
+                : AppColors.textWhite.withValues(alpha: 0.6),
+            fontSize: 16,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          ),
         ),
       ),
     );

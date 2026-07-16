@@ -77,17 +77,21 @@ class WeatherDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Give cells more height as the user's text scale grows so the fixed-size
-    // titles/values can't overflow the fixed-aspect grid (which can't scroll).
-    final double textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final double gridAspectRatio = (0.85 / textScale).clamp(0.55, 0.85);
+    // Use absolute cell heights (mainAxisExtent) that grow with the user's text
+    // scale, so the fixed-size titles/values/graphics always fit regardless of
+    // screen width — the grid can't scroll, so a too-short cell would overflow.
+    final double textScale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 1.6);
+    final double gridCellHeight = 200 * textScale;
+    final double airQualityHeight = 184 * textScale;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 160,
+            height: airQualityHeight,
             width: double.infinity,
             child: WeatherCard(
               title: 'Air Quality',
@@ -112,14 +116,16 @@ class WeatherDetails extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
+          GridView(
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: gridAspectRatio,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: gridCellHeight,
+            ),
             children: [
               WeatherCard(
                 title: 'UV Index',
@@ -156,22 +162,34 @@ class WeatherDetails extends StatelessWidget {
                 customChild: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      sunrise,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w600,
+                    // scaleDown keeps the time on one line on very narrow cells
+                    // (wrapping would blow up the cell height and overflow).
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        sunrise,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     const Spacer(),
                     SunriseArc(progress: sunProgress(sunrise, sunset)),
                     const SizedBox(height: 6),
-                    Text(
-                      sunset.isEmpty ? 'Sunset: --' : 'Sunset: $sunset',
-                      style: TextStyle(
-                        color: AppColors.textWhite.withValues(alpha: 0.8),
-                        fontSize: 12,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        sunset.isEmpty ? 'Sunset: --' : 'Sunset: $sunset',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: AppColors.textWhite.withValues(alpha: 0.8),
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
