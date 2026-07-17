@@ -1,6 +1,18 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/service/weather_api_service.dart';
+
+/// Decodes the raw response body and maps it to a [WeatherModel]. Top-level (and
+/// using only static helpers) so it can run in a background isolate via
+/// [compute] — keeping JSON decode + mapping off the UI thread so a large or
+/// slow parse can't jank the interface or trip an ANR.
+WeatherModel _parseWeatherResponse(String body) {
+  final data = json.decode(body) as Map<String, dynamic>;
+  return WeatherRepository._mapToModel(data);
+}
 
 class WeatherRepository {
   final WeatherApiService _apiService;
@@ -10,8 +22,9 @@ class WeatherRepository {
 
   Future<WeatherModel> getWeatherForCity(String city) async {
     try {
-      final rawData = await _apiService.fetchWeatherData(city);
-      return _mapToModel(rawData);
+      final body = await _apiService.fetchWeatherBody(city);
+      // Decode + map on a background isolate to keep the UI thread responsive.
+      return await compute(_parseWeatherResponse, body);
     } on AppException {
       // Already typed by the service — let it flow through untouched.
       rethrow;
@@ -22,7 +35,7 @@ class WeatherRepository {
     }
   }
 
-  WeatherModel _mapToModel(Map<String, dynamic> data) {
+  static WeatherModel _mapToModel(Map<String, dynamic> data) {
     // Every nested lookup is coerced defensively: a missing key, a null, or an
     // unexpected type yields a sensible default instead of throwing and losing
     // the whole response.
@@ -94,7 +107,10 @@ class WeatherRepository {
   /// Builds the hourly strip starting at the current local hour and rolling into
   /// the next forecast day, so it never shows already-elapsed hours and the
   /// current hour is flagged [isActive]. Capped at 24 entries.
-  List<HourlyForecastModel> _buildHourly(List forecastDays, int currentHour) {
+  static List<HourlyForecastModel> _buildHourly(
+    List forecastDays,
+    int currentHour,
+  ) {
     final result = <HourlyForecastModel>[];
     for (
       var dayIndex = 0;
@@ -132,7 +148,7 @@ class WeatherRepository {
     return result;
   }
 
-  List<WeeklyForecastModel> _buildWeekly(List forecastDays) {
+  static List<WeeklyForecastModel> _buildWeekly(List forecastDays) {
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return forecastDays.map((d) {
       final dayData = _asMap(d);
@@ -151,7 +167,7 @@ class WeatherRepository {
     }).toList();
   }
 
-  String _mapConditionToAssetPath(
+  static String _mapConditionToAssetPath(
     String condition,
     bool isDay, {
     bool isSmall = false,

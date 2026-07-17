@@ -17,7 +17,9 @@ class WeatherApiService {
       ? (dotenv.env['WEATHER_API_KEY'] ?? '')
       : '';
 
-  Future<Map<String, dynamic>> fetchWeatherData(String city) async {
+  /// Fetches the raw forecast response body (JSON string). Decoding is left to
+  /// the caller so it can happen off the UI isolate (see [WeatherRepository]).
+  Future<String> fetchWeatherBody(String city) async {
     if (_apiKey.isEmpty) {
       throw const ApiKeyException();
     }
@@ -44,7 +46,7 @@ class WeatherApiService {
     }
 
     if (response.statusCode == 200) {
-      return json.decode(response.body) as Map<String, dynamic>;
+      return response.body;
     }
 
     throw _mapErrorResponse(response);
