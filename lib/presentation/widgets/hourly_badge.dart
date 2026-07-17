@@ -99,15 +99,19 @@ class HourlyBadge extends StatelessWidget {
   }
 }
 
-/// Small precipitation-chance chip (e.g. "30%"). Renders an equally sized
-/// empty slot when [chance] is 0 so badges keep a consistent height.
+/// Small precipitation-chance chip (e.g. "30%"). Only shown when the chance is
+/// worth mentioning (> 20%); below that it renders an equally sized empty slot
+/// so badges keep a consistent height.
 class RainChance extends StatelessWidget {
+  /// Chance of rain, shown only when it exceeds this percentage.
+  static const int minShownChance = 20;
+
   final int chance;
   const RainChance({super.key, required this.chance});
 
   @override
   Widget build(BuildContext context) {
-    if (chance <= 0) return const SizedBox(height: 16);
+    if (chance <= minShownChance) return const SizedBox(height: 16);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
