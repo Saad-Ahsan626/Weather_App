@@ -36,11 +36,7 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
             return LinearGradient(
               begin: Alignment(slide - 1, 0),
               end: Alignment(slide + 1, 0),
-              colors: const [
-                Colors.white24,
-                Colors.white,
-                Colors.white24,
-              ],
+              colors: const [Colors.white24, Colors.white, Colors.white24],
               stops: const [0.35, 0.5, 0.65],
             ).createShader(bounds);
           },

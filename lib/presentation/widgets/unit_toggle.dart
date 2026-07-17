@@ -25,9 +25,7 @@ class UnitToggle extends ConsumerWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final u in TempUnit.values) _segment(ref, unit, u),
-        ],
+        children: [for (final u in TempUnit.values) _segment(ref, unit, u)],
       ),
     );
   }

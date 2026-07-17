@@ -85,169 +85,175 @@ class WeatherDetails extends StatelessWidget {
     ).scale(1.0).clamp(1.0, 1.6);
     final double gridCellHeight = 200 * textScale;
     final double airQualityHeight = 184 * textScale;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: airQualityHeight,
-            width: double.infinity,
-            child: WeatherCard(
-              title: 'Air Quality',
-              icon: const Icon(Icons.blur_on, color: Colors.white, size: 16),
-              info: 'Based on the GB-DEFRA index.',
-              customChild: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    airQuality,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const Spacer(),
-                  _ProgressBar(progress: airQualityProgress),
-                  const Spacer(),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          GridView(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              mainAxisExtent: gridCellHeight,
-            ),
-            children: [
-              WeatherCard(
-                title: 'UV Index',
-                icon: const Icon(
-                  Icons.wb_sunny_outlined,
-                  color: Colors.white,
-                  size: 16,
-                ),
-                info: uvLabel,
+    // The cell-height math above caps at 1.6x; clamp the *rendered* text scale
+    // to the same cap so cell contents can't outgrow the fixed-height cells at
+    // very large accessibility font sizes (the grid can't scroll).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.6,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: airQualityHeight,
+              width: double.infinity,
+              child: WeatherCard(
+                title: 'Air Quality',
+                icon: const Icon(Icons.blur_on, color: Colors.white, size: 16),
+                info: 'Based on the GB-DEFRA index.',
                 customChild: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      uvIndex,
+                      airQuality,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const Spacer(),
-                    _ProgressBar(progress: uvProgress),
+                    _ProgressBar(progress: airQualityProgress),
                     const Spacer(),
                   ],
                 ),
               ),
-              WeatherCard(
-                title: 'Sunrise',
-                icon: const Icon(
-                  Icons.wb_twilight,
-                  color: Colors.white,
-                  size: 16,
-                ),
-                customChild: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // scaleDown keeps the time on one line on very narrow cells
-                    // (wrapping would blow up the cell height and overflow).
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        sunrise,
-                        maxLines: 1,
+            ),
+            const SizedBox(height: 12),
+            GridView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: gridCellHeight,
+              ),
+              children: [
+                WeatherCard(
+                  title: 'UV Index',
+                  icon: const Icon(
+                    Icons.wb_sunny_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  info: uvLabel,
+                  customChild: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        uvIndex,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
-                    const Spacer(),
-                    SunriseArc(progress: sunProgress(sunrise, sunset)),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        sunset.isEmpty ? 'Sunset: --' : 'Sunset: $sunset',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: AppColors.textWhite.withValues(alpha: 0.8),
-                          fontSize: 12,
+                      const Spacer(),
+                      _ProgressBar(progress: uvProgress),
+                      const Spacer(),
+                    ],
+                  ),
+                ),
+                WeatherCard(
+                  title: 'Sunrise',
+                  icon: const Icon(
+                    Icons.wb_twilight,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  customChild: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // scaleDown keeps the time on one line on very narrow cells
+                      // (wrapping would blow up the cell height and overflow).
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          sunrise,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                      const Spacer(),
+                      SunriseArc(progress: sunProgress(sunrise, sunset)),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          sunset.isEmpty ? 'Sunset: --' : 'Sunset: $sunset',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: AppColors.textWhite.withValues(alpha: 0.8),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              WeatherCard(
-                title: 'Wind',
-                icon: const Icon(Icons.air, color: Colors.white, size: 16),
-                customChild: WindCompass(
-                  speedLabel: windSpeed.replaceFirst(' ', '\n'),
-                  degree: windDegree,
+                WeatherCard(
+                  title: 'Wind',
+                  icon: const Icon(Icons.air, color: Colors.white, size: 16),
+                  customChild: WindCompass(
+                    speedLabel: windSpeed.replaceFirst(' ', '\n'),
+                    degree: windDegree,
+                  ),
                 ),
-              ),
-              WeatherCard(
-                title: 'Rainfall',
-                icon: const Icon(
-                  Icons.water_drop_outlined,
-                  color: Colors.white,
-                  size: 16,
+                WeatherCard(
+                  title: 'Rainfall',
+                  icon: const Icon(
+                    Icons.water_drop_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  value: rainFall,
+                  info: 'Recent precipitation total.',
                 ),
-                value: rainFall,
-                info: 'Recent precipitation total.',
-              ),
-              WeatherCard(
-                title: 'Feels Like',
-                icon: const Icon(
-                  Icons.thermostat_outlined,
-                  color: Colors.white,
-                  size: 16,
+                WeatherCard(
+                  title: 'Feels Like',
+                  icon: const Icon(
+                    Icons.thermostat_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  value: '$feelsLike°',
+                  info: 'How warm it actually feels.',
                 ),
-                value: '$feelsLike°',
-                info: 'How warm it actually feels.',
-              ),
-              WeatherCard(
-                title: 'Humidity',
-                icon: const Icon(Icons.water, color: Colors.white, size: 16),
-                value: '$humidity%',
-                info: humidityLabel,
-              ),
-              WeatherCard(
-                title: 'Visibility',
-                icon: const Icon(
-                  Icons.visibility_outlined,
-                  color: Colors.white,
-                  size: 16,
+                WeatherCard(
+                  title: 'Humidity',
+                  icon: const Icon(Icons.water, color: Colors.white, size: 16),
+                  value: '$humidity%',
+                  info: humidityLabel,
                 ),
-                value: visibility,
-                info: visibilityLabel,
-              ),
-              WeatherCard(
-                title: 'Pressure',
-                icon: const Icon(Icons.speed, color: Colors.white, size: 16),
-                customChild: PressureGauge(pressure: pressureHpa),
-              ),
-            ],
-          ),
-          const SizedBox(height: 40),
-        ],
+                WeatherCard(
+                  title: 'Visibility',
+                  icon: const Icon(
+                    Icons.visibility_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
+                  value: visibility,
+                  info: visibilityLabel,
+                ),
+                WeatherCard(
+                  title: 'Pressure',
+                  icon: const Icon(Icons.speed, color: Colors.white, size: 16),
+                  customChild: PressureGauge(pressure: pressureHpa),
+                ),
+              ],
+            ),
+            const SizedBox(height: 40),
+          ],
+        ),
       ),
     );
   }

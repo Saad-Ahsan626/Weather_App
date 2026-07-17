@@ -51,14 +51,21 @@ class CityDataCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            cityName,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 34,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 0.5,
+          // scaleDown keeps a long city name on one line and within the card
+          // (a long single-token name would otherwise overflow), matching the
+          // temperature/condition fields below.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              cityName,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: TextStyle(
+                color: foreground,
+                fontSize: 34,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0.5,
+              ),
             ),
           ),
 

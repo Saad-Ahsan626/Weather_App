@@ -16,11 +16,7 @@ class ForecastSection extends StatefulWidget {
   final WeatherModel weather;
   final TempUnit unit;
 
-  const ForecastSection({
-    super.key,
-    required this.weather,
-    required this.unit,
-  });
+  const ForecastSection({super.key, required this.weather, required this.unit});
 
   @override
   State<ForecastSection> createState() => _ForecastSectionState();
@@ -135,22 +131,33 @@ class _ToggleLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      // scaleDown keeps the full label but shrinks it to fit its (Flexible)
-      // slot rather than overflowing.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          text,
-          maxLines: 1,
-          style: TextStyle(
-            color: selected
-                ? AppColors.textWhite
-                : AppColors.textWhite.withValues(alpha: 0.6),
-            fontSize: 16,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: text,
+      child: GestureDetector(
+        onTap: onTap,
+        // Opaque + vertical padding so the tab has a comfortable (>=44px) hit
+        // area rather than just the text glyphs.
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          // scaleDown keeps the full label but shrinks it to fit its (Flexible)
+          // slot rather than overflowing.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              text,
+              maxLines: 1,
+              style: TextStyle(
+                color: selected
+                    ? AppColors.textWhite
+                    : AppColors.textWhite.withValues(alpha: 0.6),
+                fontSize: 16,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              ),
+            ),
           ),
         ),
       ),

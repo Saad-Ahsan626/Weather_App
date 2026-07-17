@@ -40,8 +40,7 @@ class GlassContainer extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             color:
-                color ??
-                Colors.white.withValues(alpha: AppOpacities.glassFill),
+                color ?? Colors.white.withValues(alpha: AppOpacities.glassFill),
             borderRadius: radius,
             border: showBorder
                 ? Border.all(

@@ -130,7 +130,11 @@ class RoomThermalModel {
     // --- 3. HVAC ------------------------------------------------------------
     if (system == ClimateSystem.none) {
       final double t = _round(naturalTemp);
-      return RoomTempEstimate(indoorTemp: t, naturalTemp: t, steadyStateTemp: t);
+      return RoomTempEstimate(
+        indoorTemp: t,
+        naturalTemp: t,
+        steadyStateTemp: t,
+      );
     }
 
     // Largest temperature offset the appliance can hold against the load,

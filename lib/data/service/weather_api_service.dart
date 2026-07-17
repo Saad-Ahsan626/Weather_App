@@ -13,8 +13,9 @@ class WeatherApiService {
   // Guard against dotenv not being initialized (e.g. a missing/unreadable .env
   // that main() caught) so accessing `env` never throws; an empty key then
   // surfaces as a typed ApiKeyException below.
-  final String _apiKey =
-      dotenv.isInitialized ? (dotenv.env['WEATHER_API_KEY'] ?? '') : '';
+  final String _apiKey = dotenv.isInitialized
+      ? (dotenv.env['WEATHER_API_KEY'] ?? '')
+      : '';
 
   Future<Map<String, dynamic>> fetchWeatherData(String city) async {
     if (_apiKey.isEmpty) {

@@ -34,7 +34,11 @@ class WindCompass extends StatelessWidget {
   final String speedLabel;
   final int degree;
 
-  const WindCompass({super.key, required this.speedLabel, required this.degree});
+  const WindCompass({
+    super.key,
+    required this.speedLabel,
+    required this.degree,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +79,7 @@ class _WindCompassPainter extends CustomPainter {
     labels.forEach((deg, text) {
       final angle = deg * math.pi / 180;
       final pos =
-          center +
-          Offset(math.sin(angle), -math.cos(angle)) * (radius - 9);
+          center + Offset(math.sin(angle), -math.cos(angle)) * (radius - 9);
       _drawText(
         canvas,
         text,

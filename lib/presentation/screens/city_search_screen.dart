@@ -101,8 +101,7 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
         actions: [
           PopupMenuButton<TempUnit>(
             icon: const Icon(Icons.more_horiz, color: Colors.white),
-            onSelected: (u) =>
-                ref.read(tempUnitProvider.notifier).setUnit(u),
+            onSelected: (u) => ref.read(tempUnitProvider.notifier).setUnit(u),
             itemBuilder: (_) => const [
               PopupMenuItem(
                 value: TempUnit.celsius,
@@ -119,7 +118,10 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset('assets/images/background.png', fit: BoxFit.cover),
+            child: Image.asset(
+              'assets/images/background.png',
+              fit: BoxFit.cover,
+            ),
           ),
           SafeArea(
             child: Padding(
@@ -216,32 +218,40 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
       ),
       onDismissed: (_) =>
           ref.read(savedCitiesProvider.notifier).removeCity(city),
-      child: GestureDetector(
-        onTap: () => _openSavedCity(city),
-        child: GlassContainer(
-          borderRadius: AppRadii.md,
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          color: AppColors.secondaryPurple.withValues(alpha: 0.5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Expanded + ellipsis so a very long city name can't push the
-              // chevron off the tile.
-              Expanded(
-                child: Text(
-                  display,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+      child: Semantics(
+        button: true,
+        label: 'Open $display',
+        // Swipe-to-delete isn't reachable by a screen reader; expose it as a
+        // semantic action too.
+        onDismiss: () =>
+            ref.read(savedCitiesProvider.notifier).removeCity(city),
+        child: GestureDetector(
+          onTap: () => _openSavedCity(city),
+          child: GlassContainer(
+            borderRadius: AppRadii.md,
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            color: AppColors.secondaryPurple.withValues(alpha: 0.5),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Expanded + ellipsis so a very long city name can't push the
+                // chevron off the tile.
+                Expanded(
+                  child: Text(
+                    display,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              const Icon(Icons.chevron_right, color: Colors.white),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
           ),
         ),
       ),

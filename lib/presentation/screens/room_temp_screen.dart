@@ -515,59 +515,66 @@ class _ChoiceChip extends StatelessWidget {
     final Color contentColor = selected
         ? AppColors.textWhite
         : ink.withValues(alpha: 0.85);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: AppDurations.fast,
-        curve: Curves.easeInOut,
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          gradient: selected
-              ? const LinearGradient(
-                  colors: [AppColors.primaryPurple, AppColors.accentPurple],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: selected ? null : ink.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-          border: Border.all(
-            color: selected ? Colors.transparent : ink.withValues(alpha: 0.28),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDurations.fast,
+          curve: Curves.easeInOut,
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
           ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primaryPurple.withValues(alpha: 0.45),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [AppColors.primaryPurple, AppColors.accentPurple],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: selected ? null : ink.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            border: Border.all(
+              color: selected
+                  ? Colors.transparent
+                  : ink.withValues(alpha: 0.28),
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primaryPurple.withValues(alpha: 0.45),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: contentColor),
+                const SizedBox(width: AppSpacing.sm),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: contentColor,
+                    fontSize: 14,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: contentColor),
-              const SizedBox(width: AppSpacing.sm),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: contentColor,
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -628,33 +635,40 @@ class ThermostatMockup extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.xxl),
-          SleekCircularSlider(
-            min: minTemp,
-            max: _kMaxTemp,
-            initialValue: targetTemp,
-            appearance: CircularSliderAppearance(
-              size: 200,
-              customWidths: CustomSliderWidths(
-                trackWidth: 10,
-                progressBarWidth: 15,
-                handlerSize: 12,
-              ),
-              customColors: CustomSliderColors(
-                trackColor: AppColors.textWhite.withValues(alpha: 0.1),
-                progressBarColors: accent,
-                hideShadow: true,
-                dotColor: AppColors.textWhite,
-              ),
-              infoProperties: InfoProperties(
-                mainLabelStyle: const TextStyle(
-                  color: AppColors.textWhite,
-                  fontSize: 48,
-                  fontWeight: FontWeight.w200,
+          // The circular slider is a custom pan control with no built-in
+          // semantics; announce its label and current value to screen readers.
+          Semantics(
+            slider: true,
+            label: '$climateSystem target temperature',
+            value: '${targetTemp.round()}°',
+            child: SleekCircularSlider(
+              min: minTemp,
+              max: _kMaxTemp,
+              initialValue: targetTemp,
+              appearance: CircularSliderAppearance(
+                size: 200,
+                customWidths: CustomSliderWidths(
+                  trackWidth: 10,
+                  progressBarWidth: 15,
+                  handlerSize: 12,
                 ),
-                modifier: (double value) => '${value.round()}°',
+                customColors: CustomSliderColors(
+                  trackColor: AppColors.textWhite.withValues(alpha: 0.1),
+                  progressBarColors: accent,
+                  hideShadow: true,
+                  dotColor: AppColors.textWhite,
+                ),
+                infoProperties: InfoProperties(
+                  mainLabelStyle: const TextStyle(
+                    color: AppColors.textWhite,
+                    fontSize: 48,
+                    fontWeight: FontWeight.w200,
+                  ),
+                  modifier: (double value) => '${value.round()}°',
+                ),
               ),
+              onChange: onTempChanged,
             ),
-            onChange: onTempChanged,
           ),
           Text(
             AppStrings.targetTempLabel,
