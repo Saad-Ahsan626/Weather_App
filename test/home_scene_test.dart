@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:weather_app/core/utils/home_scene.dart';
+
+void main() {
+  group('homeSceneFor maps conditions to the right background', () {
+    test('rain/drizzle/thunder → rainy scene with white ink', () {
+      const rainy = [
+        'Light rain',
+        'Moderate rain',
+        'Patchy light drizzle',
+        'Light rain shower',
+        'Thundery outbreaks possible',
+      ];
+      for (final c in rainy) {
+        final s = homeSceneFor(c, true);
+        expect(s.background, contains('rainy'), reason: c);
+        expect(s.foreground, Colors.white, reason: c);
+      }
+    });
+
+    test('snow/sleet/ice → snow scene (even with "shower")', () {
+      const snowy = [
+        'Light snow',
+        'Blizzard',
+        'Light sleet',
+        'Ice pellets',
+        'Blowing snow',
+        'Light sleet showers',
+      ];
+      for (final c in snowy) {
+        expect(homeSceneFor(c, false).background, contains('snow'), reason: c);
+      }
+    });
+
+    test('fog/mist/haze → foggy scene with dark ink', () {
+      for (final c in ['Fog', 'Mist', 'Freezing fog']) {
+        final s = homeSceneFor(c, true);
+        expect(s.background, contains('foggy'), reason: c);
+        expect(s.foreground, const Color(0xFF20224A), reason: c);
+      }
+    });
+
+    test('only genuinely clear/sunny days get the sunny scene', () {
+      expect(homeSceneFor('Sunny', true).background, contains('sunny'));
+      expect(homeSceneFor('Clear', true).background, contains('sunny'));
+    });
+
+    test('any cloud by day uses the grey overcast (foggy) scene, not sunny', () {
+      for (final c in ['Partly cloudy', 'Cloudy', 'Overcast']) {
+        expect(homeSceneFor(c, true).background, contains('foggy'), reason: c);
+      }
+    });
+
+    test('clear/cloudy after dark uses the night scene', () {
+      for (final c in ['Clear', 'Partly cloudy', 'Overcast']) {
+        expect(homeSceneFor(c, false).background, contains('night'), reason: c);
+      }
+    });
+
+    test('bright skies get dark ink, dark skies get white ink', () {
+      expect(homeSceneFor('Sunny', true).foreground, const Color(0xFF20224A));
+      expect(homeSceneFor('Clear', false).foreground, Colors.white);
+    });
+  });
+}

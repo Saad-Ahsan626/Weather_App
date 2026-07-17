@@ -51,8 +51,10 @@ app.*.map.json
 /.metadata
 /.idea
 /UI
-.env
-/test
-analysis_options.yaml
-/assets
 /docs
+
+# Android Kotlin incremental-build cache (regenerated on build)
+android/.kotlin/
+
+# Local secrets — never commit the real key file (use .env.example as a template)
+.env
