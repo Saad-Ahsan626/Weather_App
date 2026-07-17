@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 import 'app_typography.dart';
 
 class AppTheme {
+  // Inter is bundled locally (assets/fonts/Inter.ttf, a variable font whose
+  // weight axis Flutter maps from TextStyle.fontWeight), so the app renders it
+  // offline with no runtime network fetch.
+  static const String _fontFamily = 'Inter';
+
   static ThemeData get darkTheme {
-    return ThemeData(
+    // Base theme with Inter applied to every text slot.
+    final ThemeData base = ThemeData(
       useMaterial3: true,
+      fontFamily: _fontFamily,
       scaffoldBackgroundColor: AppColors.backgroundDark,
       primaryColor: AppColors.primaryPurple,
       colorScheme: const ColorScheme.dark(
@@ -16,25 +22,13 @@ class AppTheme {
         surface: AppColors.backgroundDark,
         onSurface: AppColors.textWhite,
       ),
-      textTheme: _textTheme,
-      appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-        titleTextStyle: _textTheme.titleMedium,
-      ),
     );
-  }
 
-  // Single source of truth for text styling: the Figma font (Inter, BUG-001) is
-  // applied to every slot, then the app's typography scale overrides the
-  // semantic slots. Widgets that use bare `TextStyle`s still inherit Inter via
-  // the default `bodyMedium`.
-  static final TextTheme _textTheme = GoogleFonts.interTextTheme(
-    ThemeData.dark().textTheme,
-  ).merge(
-    GoogleFonts.interTextTheme(
+    // Overlay the app's typography scale on the semantic slots. The merged
+    // styles carry no family of their own, so they inherit Inter from the base
+    // text theme; bare `TextStyle`s in widgets still inherit Inter via
+    // `bodyMedium`.
+    final TextTheme textTheme = base.textTheme.merge(
       const TextTheme(
         titleLarge: AppTypography.titleLarge,
         titleMedium: AppTypography.titleMedium,
@@ -45,6 +39,17 @@ class AppTheme {
         bodySmall: AppTypography.bodySmall,
         labelSmall: AppTypography.labelSmall,
       ),
-    ),
-  );
+    );
+
+    return base.copyWith(
+      textTheme: textTheme,
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColors.textWhite),
+        titleTextStyle: textTheme.titleMedium,
+      ),
+    );
+  }
 }
