@@ -46,18 +46,19 @@ void main() {
       expect(homeSceneFor('Clear', true).background, contains('sunny'));
     });
 
-    test('cloud/overcast uses the rainy scene, day and night', () {
+    test('cloud/overcast uses the cloudy scene, day vs night variant', () {
       for (final c in ['Partly cloudy', 'Cloudy', 'Overcast']) {
+        final day = homeSceneFor(c, true);
+        expect(day.background, contains('cloudy_day'), reason: '$c (day)');
+        expect(day.foreground, const Color(0xFF20224A), reason: '$c ink day');
+
+        final night = homeSceneFor(c, false);
         expect(
-          homeSceneFor(c, true).background,
-          contains('rainy'),
-          reason: '$c (day)',
-        );
-        expect(
-          homeSceneFor(c, false).background,
-          contains('rainy'),
+          night.background,
+          contains('cloudy_night'),
           reason: '$c (night)',
         );
+        expect(night.foreground, Colors.white, reason: '$c ink night');
       }
     });
 

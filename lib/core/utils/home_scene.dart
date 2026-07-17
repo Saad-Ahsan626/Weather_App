@@ -44,6 +44,8 @@ const Color _rainAccent = Color(0xFF33496F); // storm blue
 const Color _snowAccent = Color(0xFF3E5680); // cool steel blue
 const Color _fogAccent = Color(0xFF474D63); // slate
 const Color _nightAccent = Color(0xFF3E2E7E); // deep purple
+const Color _cloudyDayAccent = Color(0xFF4F5B82); // overcast slate blue
+const Color _cloudyNightAccent = Color(0xFF313A63); // deep overcast blue
 
 HomeScene _scene(String file, Color ink, Color accent) => HomeScene(
   background: '$_dir/$file',
@@ -55,11 +57,11 @@ HomeScene _scene(String file, Color ink, Color accent) => HomeScene(
 
 /// Resolves the home scene for a WeatherAPI condition string and day/night flag.
 ///
-/// Rain and any cloud cover ("Partly cloudy", "Cloudy", "Overcast") both use the
-/// rainy scene; only true fog/mist/haze uses the foggy scene, and only genuinely
-/// clear/sunny skies get the bright day (or the night) scene. Matching is
-/// keyword-based so the many API variants ("Light rain shower", "Patchy light
-/// drizzle", "Blowing snow", "Mist"…) all land on the right scene.
+/// Rain uses the rainy scene; cloud cover ("Partly cloudy", "Cloudy",
+/// "Overcast") uses the cloudy scene with a day or night variant; fog/mist/haze
+/// use the foggy scene; and clear/sunny skies use the bright day (or night)
+/// scene. Matching is keyword-based so the many API variants ("Light rain
+/// shower", "Patchy light drizzle", "Blowing snow", "Mist"…) all land right.
 HomeScene homeSceneFor(String condition, bool isDay) {
   switch (weatherSceneKind(condition, isDay)) {
     case WeatherSceneKind.snow:
@@ -68,6 +70,11 @@ HomeScene homeSceneFor(String condition, bool isDay) {
       return _scene('rainy.jpeg', Colors.white, _rainAccent);
     case WeatherSceneKind.fog:
       return _scene('foggy.jpeg', _darkInk, _fogAccent);
+    case WeatherSceneKind.cloudy:
+      // Bright overcast sky by day (dark ink), dark cloudy night (white ink).
+      return isDay
+          ? _scene('cloudy_day.jpeg', _darkInk, _cloudyDayAccent)
+          : _scene('cloudy_night.jpeg', Colors.white, _cloudyNightAccent);
     case WeatherSceneKind.night:
       return _scene('night.jpeg', Colors.white, _nightAccent);
     case WeatherSceneKind.clearDay:

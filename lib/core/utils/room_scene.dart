@@ -58,6 +58,11 @@ RoomScene roomSceneFor(String condition, bool isDay) {
       return _dark('snow.jpeg');
     case WeatherSceneKind.rain:
       return _dark('rainy.jpeg');
+    case WeatherSceneKind.cloudy:
+      // No dedicated cloudy asset in assets/room_temperature yet, so cloudy
+      // reuses the rainy (overcast, dark) scene. Add cloudy_day/cloudy_night
+      // here once those assets exist.
+      return _dark('rainy.jpeg');
     case WeatherSceneKind.fog:
       return _light('foggy.jpeg');
     case WeatherSceneKind.night:
