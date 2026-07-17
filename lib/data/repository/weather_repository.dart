@@ -59,6 +59,15 @@ class WeatherRepository {
     final hourlyList = _buildHourly(forecastDays, currentHour);
     final weeklyList = _buildWeekly(forecastDays);
 
+    final bool isDay = _toInt(current['is_day']) == 1;
+    // WeatherAPI returns the *day* label ("Sunny") for a clear sky even at
+    // night; show the correct night label ("Clear") so the card doesn't read
+    // "Sunny" after dark.
+    final String conditionText = _nightAwareCondition(
+      _str(_asMap(current['condition'])['text']),
+      isDay,
+    );
+
     final aqiIndex = _toInt(
       _asMap(current['air_quality'])['gb-defra-index'],
       1,
@@ -77,14 +86,11 @@ class WeatherRepository {
     return WeatherModel(
       cityName: _str(location['name']),
       temperature: _toDouble(current['temp_c']),
-      weatherCondition: _str(_asMap(current['condition'])['text']),
+      weatherCondition: conditionText,
       highTemp: _toDouble(todayDay['maxtemp_c']),
       lowTemp: _toDouble(todayDay['mintemp_c']),
-      iconPath: _mapConditionToAssetPath(
-        _str(_asMap(current['condition'])['text']),
-        _toInt(current['is_day']) == 1,
-      ),
-      isDay: _toInt(current['is_day']) == 1,
+      iconPath: _mapConditionToAssetPath(conditionText, isDay),
+      isDay: isDay,
 
       airQuality: aqiText,
       uvIndex: _toDouble(current['uv']),
@@ -200,6 +206,15 @@ class WeatherRepository {
   }
 
   // --- Coercion helpers ------------------------------------------------------
+
+  /// WeatherAPI reports a clear sky as "Sunny" (its day label) even when it is
+  /// night at the location. Swap in "Clear" after dark so the UI never says
+  /// "Sunny" at night. Other conditions share the same day/night wording, so
+  /// only this one needs correcting.
+  static String _nightAwareCondition(String text, bool isDay) {
+    if (!isDay && text.trim().toLowerCase() == 'sunny') return 'Clear';
+    return text;
+  }
 
   static Map _asMap(dynamic v) => v is Map ? v : const {};
 
