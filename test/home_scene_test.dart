@@ -46,16 +46,24 @@ void main() {
       expect(homeSceneFor('Clear', true).background, contains('sunny'));
     });
 
-    test('any cloud by day uses the grey overcast (foggy) scene, not sunny', () {
+    test('cloud/overcast uses the rainy scene, day and night', () {
       for (final c in ['Partly cloudy', 'Cloudy', 'Overcast']) {
-        expect(homeSceneFor(c, true).background, contains('foggy'), reason: c);
+        expect(
+          homeSceneFor(c, true).background,
+          contains('rainy'),
+          reason: '$c (day)',
+        );
+        expect(
+          homeSceneFor(c, false).background,
+          contains('rainy'),
+          reason: '$c (night)',
+        );
       }
     });
 
-    test('clear/cloudy after dark uses the night scene', () {
-      for (final c in ['Clear', 'Partly cloudy', 'Overcast']) {
-        expect(homeSceneFor(c, false).background, contains('night'), reason: c);
-      }
+    test('genuinely clear skies: sunny by day, night after dark', () {
+      expect(homeSceneFor('Clear', false).background, contains('night'));
+      expect(homeSceneFor('Sunny', true).background, contains('sunny'));
     });
 
     test('bright skies get dark ink, dark skies get white ink', () {

@@ -55,12 +55,11 @@ HomeScene _scene(String file, Color ink, Color accent) => HomeScene(
 
 /// Resolves the home scene for a WeatherAPI condition string and day/night flag.
 ///
-/// Precipitation types get their own scene regardless of the hour. Cloud cover is
-/// split so only genuinely clear/sunny days get the bright sunny scene: any cloud
-/// ("Partly cloudy", "Cloudy", "Overcast") uses the grey overcast (foggy) scene by
-/// day, or the night scene after dark. Matching is keyword-based so the many API
-/// variants ("Light rain shower", "Patchy light drizzle", "Blowing snow", "Mist"…)
-/// all land on the right scene.
+/// Rain and any cloud cover ("Partly cloudy", "Cloudy", "Overcast") both use the
+/// rainy scene; only true fog/mist/haze uses the foggy scene, and only genuinely
+/// clear/sunny skies get the bright day (or the night) scene. Matching is
+/// keyword-based so the many API variants ("Light rain shower", "Patchy light
+/// drizzle", "Blowing snow", "Mist"…) all land on the right scene.
 HomeScene homeSceneFor(String condition, bool isDay) {
   switch (weatherSceneKind(condition, isDay)) {
     case WeatherSceneKind.snow:

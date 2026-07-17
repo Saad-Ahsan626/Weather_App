@@ -29,9 +29,9 @@ void main() {
       expect(s.isLight, isTrue);
     });
 
-    test('cloud by day → foggy; clear/cloud at night → night', () {
-      expect(roomSceneFor('Partly cloudy', true).background, contains('foggy'));
-      expect(roomSceneFor('Overcast', false).background, contains('night'));
+    test('cloud/overcast → rainy (day and night); clear at night → night', () {
+      expect(roomSceneFor('Partly cloudy', true).background, contains('rainy'));
+      expect(roomSceneFor('Overcast', false).background, contains('rainy'));
       expect(roomSceneFor('Clear', false).background, contains('night'));
     });
   });
