@@ -9,6 +9,32 @@ class LocationService {
   // genuine move beyond it re-anchors.
   static const double _reanchorMeters = 1000;
 
+  /// Checks whether a location fix is currently obtainable **without prompting**
+  /// the user — used by the location gate to decide whether to show its
+  /// "grant access" message. Throws the same typed exceptions a real lookup
+  /// would when the service is off or permission isn't granted; returns
+  /// normally when access is already granted.
+  Future<void> checkAvailability() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const LocationServicesDisabledException();
+    }
+    switch (await Geolocator.checkPermission()) {
+      case LocationPermission.always:
+      case LocationPermission.whileInUse:
+        return; // granted
+      case LocationPermission.deniedForever:
+        throw const LocationPermissionPermanentlyDeniedException();
+      case LocationPermission.denied:
+      case LocationPermission.unableToDetermine:
+        throw const LocationPermissionDeniedException();
+    }
+  }
+
+  /// Explicitly asks for location permission (the gate's "Grant Access" button).
+  /// Surfacing this here keeps all Geolocator calls in one place.
+  Future<LocationPermission> requestPermission() =>
+      Geolocator.requestPermission();
+
   Future<Position> getCurrentPosition() async {
     final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {

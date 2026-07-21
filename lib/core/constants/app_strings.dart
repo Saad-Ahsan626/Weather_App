@@ -77,11 +77,34 @@ class AppStrings {
   // Saved cities screen
   static const String savedCitiesTitle = 'Saved Cities';
   static const String noSavedCities =
-      'No saved cities yet.\nSearch above to add one!';
+      'No saved cities yet.\nTap + on the home screen to add one.';
+  static const String savedCityLoadFailed = 'Couldn\'t load. Tap to retry.';
 
   // Search screen
   static const String searchTitle = 'Weather';
   static const String searchHint = 'Search for a city or airport';
+  static const String searchEmptyHint =
+      'Search for a city to add it\nto your saved cities.';
+
+  // Location gate (between splash/onboarding and the room screen)
+  static const String gateLoading = 'Getting your local weather…';
+
+  // Location-permission prompt dialog shown by the gate. It re-asks instead of
+  // stranding the user on an error screen, and proceeds once access is granted.
+  static const String gatePermissionTitle = 'Location Permission Required';
+  static const String gatePermissionMessage =
+      'You have to enable location permission to get your room temperature and '
+      'weather details. Please grant access to continue.';
+  static const String gateBlockedTitle = 'Enable Location in Settings';
+  static const String gateBlockedMessage =
+      'Location permission is now blocked, so the system prompt can no longer '
+      'appear. Please open the app settings and allow location permission to '
+      'continue.';
+  static const String gateServicesTitle = 'Location Is Off';
+  static const String gateServicesMessage =
+      'Turn on location services to continue.';
+  static const String actionGrantAccess = 'Grant Access';
+  static const String actionOpenLocationServices = 'Open Location Settings';
   static const String unitCelsius = 'Celsius (°C)';
   static const String unitFahrenheit = 'Fahrenheit (°F)';
 

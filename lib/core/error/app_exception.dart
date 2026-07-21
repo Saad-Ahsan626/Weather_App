@@ -7,6 +7,12 @@ enum ErrorAction {
   /// Re-run the failed operation (network/server/unknown issues).
   retry,
 
+  /// Re-run the operation (re-prompts for permission) **and** offer the OS
+  /// app-settings page as a fallback. Used when permission was denied on a live
+  /// prompt: retrying re-asks, and Settings is the escape hatch for when the OS
+  /// stops re-prompting — so the screen can never dead-end.
+  retryOrSettings,
+
   /// Open the OS app-settings page (permission permanently denied).
   openAppSettings,
 
@@ -97,7 +103,9 @@ class LocationPermissionDeniedException extends AppException {
         title: AppStrings.errLocationDeniedTitle,
         message: AppStrings.errLocationDeniedMessage,
         icon: Icons.location_disabled_rounded,
-        action: ErrorAction.retry,
+        // Retry re-prompts; Settings is the fallback so a denial is never a
+        // dead-end even if the OS won't show the prompt again.
+        action: ErrorAction.retryOrSettings,
       );
 }
 

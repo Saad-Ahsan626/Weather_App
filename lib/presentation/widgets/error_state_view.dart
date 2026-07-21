@@ -63,6 +63,15 @@ class ErrorStateView extends StatelessWidget {
     switch (failure.action) {
       case ErrorAction.retry:
         return [_primaryButton(AppStrings.actionRetry, onRetry)];
+      case ErrorAction.retryOrSettings:
+        return [
+          _primaryButton(AppStrings.actionRetry, onRetry),
+          const SizedBox(height: AppSpacing.sm),
+          _secondaryButton(
+            AppStrings.actionOpenSettings,
+            () => Geolocator.openAppSettings(),
+          ),
+        ];
       case ErrorAction.openAppSettings:
         return [
           _primaryButton(
