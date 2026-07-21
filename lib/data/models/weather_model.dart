@@ -1,5 +1,10 @@
 class WeatherModel {
   final String cityName;
+
+  /// Country of the resolved location (e.g. "Canada"), for "City, Country"
+  /// labels on the saved-cities cards. Empty when the API omits it.
+  final String country;
+
   final double temperature;
   final String weatherCondition;
   final double highTemp;
@@ -28,6 +33,7 @@ class WeatherModel {
 
   WeatherModel({
     required this.cityName,
+    this.country = '',
     required this.temperature,
     required this.weatherCondition,
     required this.highTemp,
@@ -53,6 +59,7 @@ class WeatherModel {
   factory WeatherModel.fromJson(Map<String, dynamic> json) {
     return WeatherModel(
       cityName: json['city_name'] ?? '',
+      country: json['country'] ?? '',
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       weatherCondition: json['weather_condition'] ?? '',
       highTemp: (json['high_temp'] ?? 0.0).toDouble(),
@@ -90,6 +97,7 @@ class WeatherModel {
   Map<String, dynamic> toJson() {
     return {
       'city_name': cityName,
+      'country': country,
       'temperature': temperature,
       'weather_condition': weatherCondition,
       'high_temp': highTemp,

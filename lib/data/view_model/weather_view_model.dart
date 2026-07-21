@@ -170,3 +170,13 @@ final weatherViewModelProvider =
     AsyncNotifierProvider<WeatherViewModel, WeatherModel>(() {
       return WeatherViewModel();
     });
+
+/// Live weather for one saved city (keyed by its stored name), fetched
+/// independently of the main weather state so the saved-cities cards can show
+/// per-city temperatures without touching what the home screen displays.
+/// autoDispose: leaving the saved-cities screen drops the fetches, and
+/// re-entering gets fresh data.
+final savedCityWeatherProvider = FutureProvider.autoDispose
+    .family<WeatherModel, String>((ref, city) {
+      return ref.watch(weatherRepositoryProvider).getWeatherForCity(city);
+    });

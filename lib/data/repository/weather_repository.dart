@@ -85,6 +85,7 @@ class WeatherRepository {
 
     return WeatherModel(
       cityName: _str(location['name']),
+      country: _str(location['country']),
       temperature: _toDouble(current['temp_c']),
       weatherCondition: conditionText,
       highTemp: _toDouble(todayDay['maxtemp_c']),
