@@ -34,23 +34,16 @@ class PrimaryButton extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           borderRadius: radius,
+          // Clip to the pill so the gradient renders crisp rounded corners with
+          // no soft halo bleeding past the edges.
+          clipBehavior: Clip.antiAlias,
           child: Ink(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
                 colors: [AppColors.primaryPurple, AppColors.accentPurple],
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
               ),
-              borderRadius: radius,
-              boxShadow: enabled
-                  ? [
-                      BoxShadow(
-                        color: AppColors.accentPurple.withValues(alpha: 0.45),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ]
-                  : null,
             ),
             child: InkWell(
               onTap: onPressed,
