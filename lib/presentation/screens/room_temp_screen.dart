@@ -277,7 +277,8 @@ class _OutdoorSummary extends StatelessWidget {
     final bool hasRange = outdoor.highTemp > outdoor.lowTemp;
     return GlassContainer(
       borderRadius: AppRadii.xl,
-      color: AppColors.secondaryPurple.withValues(alpha: 0.55),
+      blur: AppBlur.medium,
+      color: AppColors.secondaryPurple.withValues(alpha: 0.32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -427,6 +428,7 @@ class _ChoiceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassContainer(
       borderRadius: AppRadii.xl,
+      blur: AppBlur.medium,
       color: cardColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,10 +624,11 @@ class ThermostatMockup extends StatelessWidget {
 
     return GlassContainer(
       borderRadius: AppRadii.xl,
+      blur: AppBlur.medium,
       padding: const EdgeInsets.all(AppSpacing.xxl),
-      // Kept a dark glass on every scene so the white dial/labels stay legible
-      // even on the bright sunny/foggy backgrounds.
-      color: AppColors.secondaryPurple.withValues(alpha: 0.55),
+      // A translucent dark glass so the blurred scene shows through, while the
+      // strong blur keeps the white dial/labels legible on bright backgrounds.
+      color: AppColors.secondaryPurple.withValues(alpha: 0.32),
       child: Column(
         children: [
           Row(

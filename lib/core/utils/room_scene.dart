@@ -40,7 +40,7 @@ RoomScene _light(String file) => RoomScene(
   isLight: true,
   ink: _darkInk,
   inkMuted: _darkInk.withValues(alpha: 0.6),
-  cardColor: Colors.white.withValues(alpha: 0.45),
+  cardColor: Colors.white.withValues(alpha: 0.32),
 );
 
 RoomScene _dark(String file) => RoomScene(
@@ -48,7 +48,7 @@ RoomScene _dark(String file) => RoomScene(
   isLight: false,
   ink: Colors.white,
   inkMuted: Colors.white.withValues(alpha: 0.7),
-  cardColor: const Color(0xFF1F1D47).withValues(alpha: 0.4),
+  cardColor: const Color(0xFF1F1D47).withValues(alpha: 0.28),
 );
 
 /// Resolves the room scene for a WeatherAPI condition string and day/night flag.
