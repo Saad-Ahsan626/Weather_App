@@ -85,6 +85,7 @@ class AppStrings {
   static const String searchHint = 'Search for a city or airport';
   static const String searchEmptyHint =
       'Search for a city to add it\nto your saved cities.';
+  static const String searchNoResults = 'No matching cities found.';
 
   // Location gate (between splash/onboarding and the room screen)
   static const String gateLoading = 'Getting your local weather…';

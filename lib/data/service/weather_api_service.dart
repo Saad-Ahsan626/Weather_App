@@ -8,6 +8,7 @@ import 'package:weather_app/core/error/app_exception.dart';
 class WeatherApiService {
   static const String _host = 'api.weatherapi.com';
   static const String _forecastPath = '/v1/forecast.json';
+  static const String _searchPath = '/v1/search.json';
   static const Duration _timeout = Duration(seconds: 12);
 
   // Guard against dotenv not being initialized (e.g. a missing/unreadable .env
@@ -33,6 +34,33 @@ class WeatherApiService {
       'aqi': 'yes',
       'alerts': 'no',
     });
+
+    final http.Response response;
+    try {
+      response = await http.get(url).timeout(_timeout);
+    } on SocketException {
+      throw const NetworkException();
+    } on http.ClientException {
+      throw const NetworkException();
+    } on TimeoutException {
+      throw const NetworkException();
+    }
+
+    if (response.statusCode == 200) {
+      return response.body;
+    }
+
+    throw _mapErrorResponse(response);
+  }
+
+  /// Fetches the raw autocomplete/search results (JSON array string) for a
+  /// partial [query], used by the city-search type-ahead.
+  Future<String> fetchSearchBody(String query) async {
+    if (_apiKey.isEmpty) {
+      throw const ApiKeyException();
+    }
+
+    final url = Uri.https(_host, _searchPath, {'key': _apiKey, 'q': query});
 
     final http.Response response;
     try {

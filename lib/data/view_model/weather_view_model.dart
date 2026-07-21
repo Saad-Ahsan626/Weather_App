@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/utils/location_service.dart';
+import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/repository/weather_repository.dart';
 
@@ -179,4 +180,11 @@ final weatherViewModelProvider =
 final savedCityWeatherProvider = FutureProvider.autoDispose
     .family<WeatherModel, String>((ref, city) {
       return ref.watch(weatherRepositoryProvider).getWeatherForCity(city);
+    });
+
+/// Autocomplete suggestions for a partial search [query]. autoDispose so each
+/// settled query's results are dropped once the field moves on.
+final citySearchProvider = FutureProvider.autoDispose
+    .family<List<CitySuggestion>, String>((ref, query) {
+      return ref.watch(weatherRepositoryProvider).searchCities(query);
     });

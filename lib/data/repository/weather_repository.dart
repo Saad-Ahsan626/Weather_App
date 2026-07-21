@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:weather_app/core/error/app_exception.dart';
+import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/service/weather_api_service.dart';
 
@@ -31,6 +32,38 @@ class WeatherRepository {
     } catch (e) {
       // A parsing/mapping failure means the response wasn't what we expected;
       // surface it as a server-side problem rather than a raw exception.
+      throw const ServerException();
+    }
+  }
+
+  /// Autocomplete: returns place suggestions matching a partial [query]. Queries
+  /// shorter than 2 characters are skipped (too noisy) and return empty.
+  Future<List<CitySuggestion>> searchCities(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.length < 2) return const [];
+    try {
+      final body = await _apiService.fetchSearchBody(trimmed);
+      final decoded = json.decode(body);
+      if (decoded is! List) return const [];
+      final results = <CitySuggestion>[];
+      for (final item in decoded) {
+        final map = item is Map ? item : const {};
+        final name = map['name'];
+        if (name is! String || name.isEmpty) continue;
+        results.add(
+          CitySuggestion(
+            name: name,
+            region: map['region'] is String ? map['region'] as String : '',
+            country: map['country'] is String ? map['country'] as String : '',
+            lat: (map['lat'] as num?)?.toDouble() ?? 0,
+            lon: (map['lon'] as num?)?.toDouble() ?? 0,
+          ),
+        );
+      }
+      return results;
+    } on AppException {
+      rethrow;
+    } catch (_) {
       throw const ServerException();
     }
   }
