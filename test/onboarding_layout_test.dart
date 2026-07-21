@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/presentation/screens/onboarding_screen.dart';
 
 /// The onboarding tour promises to fit every slide on one screen — no
@@ -37,10 +36,7 @@ void main() {
   Future<void> pumpOnboarding(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: OnboardingScreen(
-          key: UniqueKey(),
-          outdoor: const OutdoorConditions(currentTemp: 24),
-        ),
+        home: OnboardingScreen(key: UniqueKey()),
       ),
     );
     await tester.pumpAndSettle();

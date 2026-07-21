@@ -4,8 +4,7 @@ import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/onboarding_prefs.dart';
-import 'package:weather_app/core/utils/room_thermal_model.dart';
-import 'package:weather_app/presentation/screens/room_temp_screen.dart';
+import 'package:weather_app/presentation/screens/location_gate_screen.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 
 // Accent used for the highlighted part of each title and the feature icons.
@@ -166,8 +165,10 @@ const List<_OnbPage> _pages = [
   ),
 ];
 
-/// First-launch feature tour. Carries the [outdoor] snapshot resolved during the
-/// splash so it can hand it straight to the room-temperature screen on finish.
+/// First-launch feature tour, shown right after the splash. The location
+/// permission is requested while the tour is on screen, and finishing routes
+/// through the [LocationGateScreen], which enforces the permission and fetches
+/// the weather before the room-temperature screen.
 ///
 /// Layout contract: every slide always fits the screen — no scrolling and no
 /// overflow at any phone size or text scale. The hero illustration absorbs the
@@ -175,8 +176,7 @@ const List<_OnbPage> _pages = [
 /// scale-down [FittedBox]es capped to a fraction of the slide height, so on
 /// very short screens the content shrinks proportionally instead of clipping.
 class OnboardingScreen extends StatefulWidget {
-  final OutdoorConditions outdoor;
-  const OnboardingScreen({super.key, required this.outdoor});
+  const OnboardingScreen({super.key});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -188,6 +188,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _navigating = false; // guards against double-tapping "Get Started"
 
   bool get _isLast => _index == _pages.length - 1;
+
+  // Note: the location permission is deliberately NOT requested here. The
+  // request is triggered only by the "Grant Access" button on the location gate
+  // that follows, so tapping it reliably shows the system permission dialog
+  // (a silent pre-request here would spend the OS's limited prompts early and
+  // could stop the dialog from ever appearing).
 
   @override
   void dispose() {
@@ -213,9 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (_) => RoomTempScreen(outdoor: widget.outdoor),
-      ),
+      MaterialPageRoute(builder: (_) => const LocationGateScreen()),
     );
   }
 
