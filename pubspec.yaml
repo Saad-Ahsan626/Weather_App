@@ -51,6 +51,24 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Launcher icon generation: `dart run flutter_launcher_icons`.
+#
+# Android gets a true adaptive icon — the art alone on a transparent foreground
+# (kept inside the 66% safe zone so the sun rays and raindrops are never clipped
+# by the launcher's mask) over a purple gradient background matching the logo.
+# iOS gets a fully opaque square (iOS icons may not contain alpha), and older
+# Android falls back to the rounded-square logo.
+flutter_launcher_icons:
+  android: "ic_launcher"
+  ios: true
+  min_sdk_android: 21
+  image_path_android: "assets/logo/logo_icon.png"
+  image_path_ios: "assets/logo/logo_ios.png"
+  remove_alpha_ios: true
+  adaptive_icon_foreground: "assets/logo/logo_adaptive_fg.png"
+  adaptive_icon_background: "assets/logo/logo_adaptive_bg.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
