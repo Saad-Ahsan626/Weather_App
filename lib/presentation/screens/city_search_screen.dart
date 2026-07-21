@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
-import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
-import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 
 /// Add-a-city screen opened from the "+" button: a search field and a unit
