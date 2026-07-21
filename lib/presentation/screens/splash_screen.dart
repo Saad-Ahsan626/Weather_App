@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/day_night.dart';
 import 'package:weather_app/core/utils/onboarding_prefs.dart';
-import 'package:weather_app/core/utils/room_thermal_model.dart';
-import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/location_gate_screen.dart';
 import 'package:weather_app/presentation/screens/onboarding_screen.dart';
-import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 
-class SplashScreen extends ConsumerStatefulWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
+class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   // Decided from the phone's clock at launch, so the splash shows the sunny or
   // night scene without waiting on the weather/GPS fetch.
@@ -47,9 +45,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   void initState() {
     super.initState();
+    // The setup flow (splash → onboarding → gate) invokes system permission UI;
+    // suppress the reopen-from-background restart until the main app is reached.
+    AppFlow.inMainApp = false;
     _animationController.forward();
-    // Kick off the GPS/network/weather work only after the first frame is on
-    // screen, so it doesn't compete with the entrance animation's first frames.
     WidgetsBinding.instance.addPostFrameCallback((_) => _initializeApp());
   }
 
@@ -72,39 +71,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _initializeApp() async {
-    final minDelay = Future.delayed(const Duration(seconds: 3));
-    // Fetch location and weather by waiting for the provider to initialize.
-    // Cap the wait so a hung network/GPS request can't strand the user on the
-    // splash forever — we fall through to the OutdoorConditions fallback below.
-    try {
-      await ref
-          .read(weatherViewModelProvider.future)
-          .timeout(const Duration(seconds: 10));
-    } catch (_) {
-      // Timeout or fetch error — handled by the AsyncValue state / fallback.
-    }
-
-    await minDelay;
-
+    // Hold the splash for the full entrance animation. Location and weather
+    // are deliberately NOT touched here: the permission prompt belongs to the
+    // onboarding/gate step that follows, not to the splash.
+    await Future.delayed(AppDurations.splash);
     if (!mounted) return;
 
-    final weatherState = ref.read(weatherViewModelProvider);
-    // Sensible fallback if the weather fetch failed; the model treats a missing
-    // high/low (0) as "no daily range known" and leans on the current temp.
-    var outdoor = const OutdoorConditions(currentTemp: 24.0);
-
-    weatherState.whenData((weather) {
-      outdoor = OutdoorConditions(
-        currentTemp: weather.temperature,
-        highTemp: weather.highTemp,
-        lowTemp: weather.lowTemp,
-        uvIndex: weather.uvIndex,
-        windSpeedKph: weather.windSpeed,
-      );
-    });
-
-    // Show the feature tour on first launch only, then hand the resolved
-    // outdoor snapshot straight to the room-temperature screen.
+    // Show the feature tour on first launch only; either way the flow passes
+    // through the location gate, which resolves permission + weather before
+    // the room-temperature screen.
     final bool seenOnboarding = await OnboardingPrefs.hasSeen();
     if (!mounted) return;
 
@@ -112,8 +87,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       context,
       MaterialPageRoute(
         builder: (_) => seenOnboarding
-            ? RoomTempScreen(outdoor: outdoor)
-            : OnboardingScreen(outdoor: outdoor),
+            ? const LocationGateScreen()
+            : const OnboardingScreen(),
       ),
     );
   }

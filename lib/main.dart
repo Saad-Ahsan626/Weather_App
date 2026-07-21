@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_theme.dart';
+import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/routes.dart';
+import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,12 +61,73 @@ Future<void> main() async {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
+
+  @override
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  // Restart from the splash only after the app has been in the background for
+  // at least this long. A shorter switch (quickly checking another app, the
+  // notification shade, etc.) resumes exactly where the user left off.
+  static const Duration _restartAfter = Duration(minutes: 1);
+
+  // When the app was last sent to the background (home / app switcher). Null
+  // while the app is in the foreground.
+  DateTime? _backgroundedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // `paused` fires only when the app is no longer visible. `inactive` alone
+    // (permission dialogs, the notification shade, an incoming call banner)
+    // must NOT count, or granting a permission would bounce back to splash.
+    if (state == AppLifecycleState.paused) {
+      _backgroundedAt = DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final since = _backgroundedAt;
+      _backgroundedAt = null;
+      if (since == null) return;
+
+      // Only restart once the user is actually in the main app. During the
+      // splash → onboarding → location-gate setup, the permission dialog and
+      // Settings round-trips also pause/resume the app; restarting then would
+      // interrupt the location prompt before the user can act on it.
+      if (!AppFlow.inMainApp) return;
+
+      // A brief switch away resumes in place; only a longer absence restarts.
+      if (DateTime.now().difference(since) < _restartAfter) return;
+
+      AppFlow.inMainApp = false;
+      // Reopening after a while relaunches the flow from the splash with a
+      // fresh weather fetch, exactly like a cold start.
+      ref.invalidate(weatherViewModelProvider);
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        RoutesName.initial,
+        (route) => false,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       initialRoute: RoutesName.initial,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
@@ -28,6 +29,14 @@ class RoomTempScreen extends ConsumerStatefulWidget {
 }
 
 class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // First screen past the location gate: from here on, reopening the app from
+    // the background restarts at the splash (see main.dart / AppFlow).
+    AppFlow.inMainApp = true;
+  }
+
   String _roomSize = 'Medium';
   String _sunlight = 'Shaded';
   String _climateSystem = 'None';
