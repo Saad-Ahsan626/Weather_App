@@ -44,6 +44,22 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
     });
   }
 
+  /// Moves the city at [oldIndex] to [newIndex] and persists the new order.
+  /// Indices follow `ReorderableListView.onReorder` semantics, where [newIndex]
+  /// is the slot *before* the moved item is removed.
+  Future<void> reorder(int oldIndex, int newIndex) {
+    return _enqueue(() async {
+      final next = [...state];
+      if (oldIndex < 0 || oldIndex >= next.length) return;
+      var target = newIndex > oldIndex ? newIndex - 1 : newIndex;
+      target = target.clamp(0, next.length - 1);
+      if (target == oldIndex) return;
+      final item = next.removeAt(oldIndex);
+      next.insert(target, item);
+      await _persist(next);
+    });
+  }
+
   /// Runs [action] after the initial load and any earlier mutation have
   /// finished, keeping the chain alive even if an action throws.
   Future<void> _enqueue(Future<void> Function() action) {

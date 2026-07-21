@@ -87,14 +87,24 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
                       ),
                     ),
                   )
-                : ListView.separated(
+                : ReorderableListView.builder(
                     padding: const EdgeInsets.all(AppSpacing.lg),
+                    // Reordering is driven by the explicit drag handle on each
+                    // card, so the whole tile stays tappable (open) and
+                    // swipeable (delete) without gesture conflicts.
+                    buildDefaultDragHandles: false,
                     itemCount: savedCities.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.lg),
-                    itemBuilder: (_, index) => _SavedCityCard(
-                      city: savedCities[index],
-                      onOpen: _openCity,
+                    onReorder: (oldIndex, newIndex) => ref
+                        .read(savedCitiesProvider.notifier)
+                        .reorder(oldIndex, newIndex),
+                    itemBuilder: (_, index) => Padding(
+                      key: ValueKey(savedCities[index]),
+                      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                      child: _SavedCityCard(
+                        city: savedCities[index],
+                        index: index,
+                        onOpen: _openCity,
+                      ),
                     ),
                   ),
           ),
@@ -118,9 +128,14 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
 /// left, the condition icon and label on the right, over a purple gradient.
 class _SavedCityCard extends ConsumerWidget {
   final String city;
+  final int index;
   final ValueChanged<String> onOpen;
 
-  const _SavedCityCard({required this.city, required this.onOpen});
+  const _SavedCityCard({
+    required this.city,
+    required this.index,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -128,7 +143,7 @@ class _SavedCityCard extends ConsumerWidget {
     final unit = ref.watch(tempUnitProvider);
 
     return Dismissible(
-      key: ValueKey(city),
+      key: ValueKey('dismiss-$city'),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
@@ -148,47 +163,68 @@ class _SavedCityCard extends ConsumerWidget {
         // semantic action too.
         onDismiss: () =>
             ref.read(savedCitiesProvider.notifier).removeCity(city),
-        child: GestureDetector(
-          // A failed card retries its own fetch on tap instead of opening.
-          onTap: weatherAsync.hasError
-              ? () => ref.invalidate(savedCityWeatherProvider(city))
-              : () => onOpen(city),
-          child: Container(
-            height: 128,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xl,
-              vertical: AppSpacing.lg,
+        child: Container(
+          height: 128,
+          padding: const EdgeInsets.only(
+            left: AppSpacing.xl,
+            right: AppSpacing.md,
+            top: AppSpacing.lg,
+            bottom: AppSpacing.lg,
+          ),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _cardGradient,
             ),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: _cardGradient,
+            borderRadius: BorderRadius.circular(AppRadii.xl),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
               ),
-              borderRadius: BorderRadius.circular(AppRadii.xl),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  blurRadius: 12,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: weatherAsync.when(
-              loading: () => const Center(
-                child: SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  // A failed card retries its own fetch on tap instead of opening.
+                  onTap: weatherAsync.hasError
+                      ? () => ref.invalidate(savedCityWeatherProvider(city))
+                      : () => onOpen(city),
+                  child: weatherAsync.when(
+                    loading: () => const Center(
+                      child: SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      ),
+                    ),
+                    error: (_, _) => _ErrorContent(city: city),
+                    data: (weather) =>
+                        _CardContent(weather: weather, unit: unit),
                   ),
                 ),
               ),
-              error: (_, _) => _ErrorContent(city: city),
-              data: (weather) => _CardContent(weather: weather, unit: unit),
-            ),
+              // Drag handle: press and drag to reorder the list.
+              ReorderableDragStartListener(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.sm),
+                  child: Icon(
+                    Icons.drag_indicator,
+                    color: Colors.white.withValues(alpha: 0.5),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
