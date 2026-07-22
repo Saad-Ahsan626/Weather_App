@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -5,6 +7,7 @@ import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/location_permission_prefs.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
@@ -36,16 +39,25 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
   // When set, the glass permission message is shown instead of the skeleton.
   AppException? _failure;
 
-  // How many times the system prompt has come back denied. Android stops
-  // showing the dialog after ~2 denials, so once we hit that we route the user
-  // to Settings instead of leaving a "Grant Access" button that does nothing.
+  // How many times the user has turned down the system prompt, restored from
+  // storage so the rule survives an app restart. Once it reaches
+  // [LocationPermissionPrefs.maxPrompts] the app stops asking and the button
+  // sends the user to the app's settings page instead — the OS won't show the
+  // prompt again by then, so another "Grant Access" tap would do nothing.
   int _deniedCount = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _restoreDeniedCount();
     WidgetsBinding.instance.addPostFrameCallback((_) => _evaluate());
+  }
+
+  Future<void> _restoreDeniedCount() async {
+    final count = await LocationPermissionPrefs.deniedCount();
+    if (!mounted || count == _deniedCount) return;
+    setState(() => _deniedCount = count);
   }
 
   @override
@@ -75,6 +87,12 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
       // Throws a typed exception when the service is off or access isn't
       // granted — no system prompt is triggered here.
       await ref.read(locationServiceProvider).checkAvailability();
+
+      // Access is granted — possibly from the settings page — so clear the
+      // denial count; if it is ever revoked the user gets a fresh set of
+      // prompts rather than being sent straight back to settings.
+      _deniedCount = 0;
+      unawaited(LocationPermissionPrefs.reset());
 
       // Access is granted: fetch the weather (this won't prompt) and continue.
       if (ref.read(weatherViewModelProvider).hasError) {
@@ -125,23 +143,23 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
           case LocationPermission.always:
           case LocationPermission.whileInUse:
             _deniedCount = 0;
+            unawaited(LocationPermissionPrefs.reset());
             _evaluate(); // granted → fetch weather + continue
           case LocationPermission.deniedForever:
           case LocationPermission.unableToDetermine:
-            // The OS won't prompt again — point the user at Settings.
+            // The OS says it won't prompt again — go straight to Settings.
+            _deniedCount = LocationPermissionPrefs.maxPrompts;
+            unawaited(LocationPermissionPrefs.setDeniedCount(_deniedCount));
             setState(
               () => _failure =
                   const LocationPermissionPermanentlyDeniedException(),
             );
           case LocationPermission.denied:
             _deniedCount++;
-            // After the second denial the dialog stops appearing, so switch to
-            // the "Open Settings" message rather than a dead button.
-            setState(
-              () => _failure = _deniedCount >= 2
-                  ? const LocationPermissionPermanentlyDeniedException()
-                  : const LocationPermissionDeniedException(),
-            );
+            unawaited(LocationPermissionPrefs.setDeniedCount(_deniedCount));
+            // Still under the limit → ask again next tap; at the limit the
+            // message switches to "Open Settings" (see [_promptFor]).
+            setState(() => _failure = const LocationPermissionDeniedException());
         }
       case _PromptKind.openAppSettings:
         await Geolocator.openAppSettings();
@@ -169,7 +187,25 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
           kind: _PromptKind.openLocationSettings,
         );
       case LocationPermissionDeniedException():
+        // Out of prompts: the OS won't show the dialog again, so the button
+        // takes the user to the app's settings page instead of asking.
+        if (_deniedCount >= LocationPermissionPrefs.maxPrompts) {
+          return const _Prompt(
+            title: AppStrings.gateBlockedTitle,
+            message: AppStrings.gateBlockedMessage,
+            actionLabel: AppStrings.actionOpenSettings,
+            kind: _PromptKind.openAppSettings,
+          );
+        }
+        return const _Prompt(
+          title: AppStrings.gatePermissionTitle,
+          message: AppStrings.gatePermissionMessage,
+          actionLabel: AppStrings.actionGrantAccess,
+          kind: _PromptKind.request,
+        );
       case LocationUnavailableException():
+        // A GPS fix failed rather than being refused — asking again is the
+        // right recovery, so this never counts toward the prompt limit.
         return const _Prompt(
           title: AppStrings.gatePermissionTitle,
           message: AppStrings.gatePermissionMessage,
