@@ -5,6 +5,7 @@ import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/onboarding_prefs.dart';
 import 'package:weather_app/presentation/screens/location_gate_screen.dart';
+import 'package:weather_app/presentation/widgets/page_dots.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 
 // Accent used for the highlighted part of each title and the feature icons.
@@ -318,7 +319,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                       child: Column(
                         children: [
-                          _Dots(count: _pages.length, index: _index),
+                          PageDots(
+                            count: _pages.length,
+                            index: _index,
+                            activeColor: _accent,
+                          ),
                           const SizedBox(height: AppSpacing.xl),
                           PrimaryButton(
                             label: _isLast
@@ -668,32 +673,3 @@ class _FeatureItem extends StatelessWidget {
   }
 }
 
-/// Animated page indicator: the active page is a widened pill.
-class _Dots extends StatelessWidget {
-  final int count;
-  final int index;
-  const _Dots({required this.count, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(count, (i) {
-        final bool active = i == index;
-        return AnimatedContainer(
-          duration: AppDurations.fast,
-          curve: Curves.easeInOut,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          height: 8,
-          width: active ? 24 : 8,
-          decoration: BoxDecoration(
-            color: active
-                ? _accent
-                : AppColors.textWhite.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
-      }),
-    );
-  }
-}
