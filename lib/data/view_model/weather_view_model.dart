@@ -28,6 +28,15 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   // instantly while a fresh copy loads in the background from [_homeQuery].
   WeatherModel? _homeWeather;
 
+  /// The stable anchored query for the user's home location, or null until it
+  /// has been resolved. The home screen's city pager uses it as page 0's key.
+  String? get homeQuery => _homeQuery;
+
+  /// Key of the city currently on screen (a city name, or a "lat,lng" query).
+  /// Lets the home pager map the displayed weather back to a page index, so the
+  /// pager stays in sync when the city is changed from elsewhere.
+  String? currentQuery;
+
   // Monotonic token identifying the most recent fetch. A slow response only
   // applies if it's still the latest request, so rapid searches (e.g. "London"
   // then "Paris") can't have a late "London" overwrite "Paris".
@@ -51,7 +60,22 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     _homeQuery = query;
     homeCity = data.cityName;
     _homeWeather = data;
+    currentQuery = query;
     return data;
+  }
+
+  /// Adopts an already-loaded city as the current one, without re-fetching.
+  /// The home pager keeps each page's weather cached (see
+  /// [savedCityWeatherProvider]), so a swipe can switch the whole screen —
+  /// background scene, forecast and details — with no extra network call.
+  ///
+  /// Bumps the request token so a fetch still in flight can't land afterwards
+  /// and overwrite the city the user just swiped to.
+  void showCity(String query, WeatherModel weather) {
+    _requestToken++;
+    currentQuery = query;
+    if (query == _homeQuery) _homeWeather = weather;
+    state = AsyncValue.data(weather);
   }
 
   Future<WeatherModel> _fetchWeather(String query) async {
@@ -69,6 +93,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       final data = await _fetchWeather(query);
       // Drop the result if a newer request superseded this one mid-flight.
       if (token != _requestToken) return null;
+      currentQuery = query;
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
@@ -93,6 +118,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     // search can't overwrite the home data a moment later.
     if (_homeWeather != null && _homeQuery != null) {
       final token = ++_requestToken;
+      currentQuery = _homeQuery;
       state = AsyncValue.data(_homeWeather!);
       unawaited(_refreshHome(token));
       return null;
@@ -131,6 +157,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       if (token != _requestToken) return;
       _homeWeather = data;
       homeCity = data.cityName;
+      currentQuery = _homeQuery;
       state = AsyncValue.data(data);
     } catch (_) {
       // Non-fatal: keep showing the cached home snapshot.
@@ -155,6 +182,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
         if (token != _requestToken) return null;
         _homeWeather = data;
         homeCity = data.cityName;
+        currentQuery = _homeQuery;
         state = AsyncValue.data(data);
         return null;
       } catch (e) {

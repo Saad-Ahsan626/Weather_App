@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/home_scene.dart';
 import 'package:weather_app/core/utils/temperature.dart';
+import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
+import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
+import 'package:weather_app/presentation/widgets/page_dots.dart';
 import 'package:weather_app/presentation/widgets/scene_theme.dart';
 import 'package:weather_app/presentation/widgets/custom_bottom_nav.dart';
 import 'package:weather_app/presentation/widgets/unit_toggle.dart';
@@ -64,59 +68,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
+          // Sits high on the screen so the whole block — city, temperature,
+          // condition and the page dots — stays clear of the house artwork
+          // baked into the scene backgrounds.
           Positioned(
-            top: MediaQuery.sizeOf(context).height * 0.06,
+            top: MediaQuery.sizeOf(context).height * 0.02,
             left: 0,
             right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: Consumer(
-                builder: (context, ref, child) {
-                  final weatherState = ref.watch(weatherViewModelProvider);
-
-                  return weatherState.when(
-                    loading: () => const SizedBox(
-                      height: 200,
-                      child: Center(child: HeaderSkeleton()),
-                    ),
-                    // The full error explanation lives in the sheet below. If
-                    // the user has already computed an indoor estimate, surface
-                    // it here so the number they calculated isn't lost when the
-                    // weather fetch failed; otherwise keep the area empty.
-                    error: (err, stack) {
-                      final estimate = ref.watch(roomTempViewModelProvider);
-                      if (estimate == null) {
-                        return const SizedBox(height: 200);
-                      }
-                      final scene = ref.watch(homeSceneProvider);
-                      return _IndoorEstimateHeader(
-                        indoorC: estimate.indoorTemp,
-                        unit: ref.watch(tempUnitProvider),
-                        foreground: scene.foreground,
-                        foregroundMuted: scene.foregroundMuted,
-                      );
-                    },
-                    data: (weather) {
-                      final scene = ref.watch(homeSceneProvider);
-                      final homeCity = ref
-                          .read(weatherViewModelProvider.notifier)
-                          .homeCity;
-                      return CityDataCard(
-                        cityName: weather.cityName,
-                        temperatureC: weather.temperature,
-                        weatherCondition: weather.weatherCondition,
-                        highTempC: weather.highTemp,
-                        lowTempC: weather.lowTemp,
-                        isHomeCity:
-                            homeCity != null && homeCity == weather.cityName,
-                        foreground: scene.foreground,
-                        foregroundMuted: scene.foregroundMuted,
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
+            child: const SafeArea(bottom: false, child: _CityPager()),
           ),
 
           // °C / °F unit switch, pinned top-right.
@@ -282,6 +241,256 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Swipeable header: one page per city — the user's current location first,
+/// then each saved city — with a dot indicator underneath.
+///
+/// Swiping switches the *whole* screen, not just this header: settling on a
+/// page adopts that city into [weatherViewModelProvider] via `showCity`, which
+/// the background scene, forecast sheet and detail grid all derive from. Each
+/// page keeps its own cached weather ([savedCityWeatherProvider]) so a swipe
+/// costs no extra fetch, and the page already on screen reads the global state
+/// directly so it never re-loads what has just been fetched.
+class _CityPager extends ConsumerStatefulWidget {
+  const _CityPager();
+
+  @override
+  ConsumerState<_CityPager> createState() => _CityPagerState();
+}
+
+class _CityPagerState extends ConsumerState<_CityPager> {
+  final PageController _controller = PageController();
+  int _index = 0;
+
+  // Page keys for the current build, kept so the post-frame sync below can see
+  // them without recomputing.
+  List<String> _keys = const [];
+
+  // The last city we re-pointed the pager at. Only a *change* of the displayed
+  // city moves the pager, so a swipe onto a page whose weather is still loading
+  // isn't yanked back to the old page before it can be adopted.
+  String? _syncedQuery;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Re-points the pager at whatever city is currently displayed. Covers the
+  /// city being changed from outside this widget (the bottom bar's location
+  /// button, opening one from the saved-cities screen, adding one via search)
+  /// and the page list shifting underneath us (a city added, deleted or
+  /// reordered) — the index is always re-derived from the city *key*.
+  void _syncToCurrent() {
+    if (!mounted || _keys.isEmpty) return;
+    final current = ref.read(weatherViewModelProvider.notifier).currentQuery;
+    if (current == null) return;
+    // Unchanged since we last reacted — the user is driving the pager, leave it
+    // alone (their swipe may still be waiting on that city's weather).
+    if (current == _syncedQuery) return;
+    _syncedQuery = current;
+    final target = _keys.indexWhere(
+      (k) => k.toLowerCase() == current.toLowerCase(),
+    );
+    if (target < 0 || target == _index) return;
+    setState(() => _index = target);
+    if (_controller.hasClients) {
+      _controller.animateToPage(
+        target,
+        duration: AppDurations.fast,
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _index = index);
+    if (index >= _keys.length) return;
+    final key = _keys[index];
+    // Adopt the page's already-loaded weather so the rest of the screen follows
+    // instantly. If it hasn't loaded yet, the listener in [build] adopts it the
+    // moment it resolves.
+    final cached = ref.read(savedCityWeatherProvider(key)).asData?.value;
+    if (cached != null) {
+      ref.read(weatherViewModelProvider.notifier).showCity(key, cached);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Watched purely so this rebuilds when the displayed city changes; the
+    // per-page data comes from each page's own provider.
+    ref.watch(weatherViewModelProvider);
+    final notifier = ref.read(weatherViewModelProvider.notifier);
+    final String? homeQuery = notifier.homeQuery;
+    final String? currentQuery = notifier.currentQuery;
+    final saved = ref.watch(savedCitiesProvider);
+    final scene = ref.watch(homeSceneProvider);
+
+    // Current location first, then the saved cities — minus any saved entry
+    // that is the home location, so it never appears twice.
+    _keys = [
+      ?homeQuery,
+      ...saved.where(
+        (c) => homeQuery == null || c.toLowerCase() != homeQuery.toLowerCase(),
+      ),
+    ];
+
+    // Nothing resolved yet (no location, no saved cities): fall back to a plain
+    // header driven by the global state.
+    if (_keys.isEmpty) {
+      return SizedBox(
+        height: _headerHeight(context),
+        child: _CityPage(
+          cityKey: '',
+          isHome: true,
+          useGlobalState: true,
+          scene: scene,
+        ),
+      );
+    }
+
+    if (_index >= _keys.length) _index = _keys.length - 1;
+
+    // Keep the pager pointed at the current city as the list or the selection
+    // changes. Guarded to a no-op when already in sync, so it settles.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncToCurrent());
+
+    // The active page hasn't been adopted yet (it was still loading when the
+    // swipe settled) — take its weather as soon as it arrives.
+    final String activeKey = _keys[_index];
+    if (currentQuery == null ||
+        activeKey.toLowerCase() != currentQuery.toLowerCase()) {
+      ref.listen(savedCityWeatherProvider(activeKey), (previous, next) {
+        final weather = next.asData?.value;
+        if (weather != null && mounted) {
+          ref.read(weatherViewModelProvider.notifier).showCity(
+            activeKey,
+            weather,
+          );
+        }
+      });
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: _headerHeight(context),
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: _keys.length,
+            onPageChanged: _onPageChanged,
+            itemBuilder: (context, i) {
+              final key = _keys[i];
+              final bool isCurrent =
+                  currentQuery != null &&
+                  key.toLowerCase() == currentQuery.toLowerCase();
+              return _CityPage(
+                cityKey: key,
+                isHome: homeQuery != null && key == homeQuery,
+                // The city on screen is already loaded in the global state —
+                // read it from there instead of firing a second fetch.
+                useGlobalState: isCurrent,
+                scene: scene,
+              );
+            },
+          ),
+        ),
+        if (_keys.length > 1) ...[
+          const SizedBox(height: AppSpacing.sm),
+          PageDots(
+            count: _keys.length,
+            index: _index,
+            activeColor: scene.foreground,
+            inactiveColor: scene.foreground.withValues(alpha: 0.3),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Header height. Sized close to the card's natural height so the dots sit
+  /// just under the readings rather than a gap below them, and grows with the
+  /// user's text scale so a large accessibility setting can't clip anything.
+  double _headerHeight(BuildContext context) {
+    final double scale = MediaQuery.textScalerOf(
+      context,
+    ).scale(1.0).clamp(1.0, 1.6);
+    return 172 * scale;
+  }
+}
+
+/// One page of the city pager: the weather header for a single city.
+class _CityPage extends ConsumerWidget {
+  final String cityKey;
+  final bool isHome;
+
+  /// Read from [weatherViewModelProvider] rather than this city's own provider.
+  /// True for the city currently on screen (already loaded) and for the
+  /// no-cities fallback.
+  final bool useGlobalState;
+
+  final HomeScene scene;
+
+  const _CityPage({
+    required this.cityKey,
+    required this.isHome,
+    required this.useGlobalState,
+    required this.scene,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AsyncValue<WeatherModel> async = useGlobalState
+        ? ref.watch(weatherViewModelProvider)
+        : ref.watch(savedCityWeatherProvider(cityKey));
+
+    return async.when(
+      loading: () => const Center(child: HeaderSkeleton()),
+      error: (err, stack) {
+        // The global state failed: the full explanation lives in the sheet
+        // below, but if the user already computed an indoor estimate, keep that
+        // number visible rather than blanking the header.
+        if (useGlobalState) {
+          final estimate = ref.watch(roomTempViewModelProvider);
+          if (estimate == null) return const SizedBox.shrink();
+          return _IndoorEstimateHeader(
+            indoorC: estimate.indoorTemp,
+            unit: ref.watch(tempUnitProvider),
+            foreground: scene.foreground,
+            foregroundMuted: scene.foregroundMuted,
+          );
+        }
+        // A single city failed to load — offer a retry without disturbing the
+        // rest of the screen.
+        return Center(
+          child: TextButton.icon(
+            onPressed: () => ref.invalidate(savedCityWeatherProvider(cityKey)),
+            icon: Icon(Icons.refresh_rounded, color: scene.foreground),
+            label: Text(
+              AppStrings.actionRetry,
+              style: TextStyle(color: scene.foreground, fontSize: 16),
+            ),
+          ),
+        );
+      },
+      data: (weather) => Center(
+        child: CityDataCard(
+          cityName: weather.cityName,
+          temperatureC: weather.temperature,
+          weatherCondition: weather.weatherCondition,
+          highTempC: weather.highTemp,
+          lowTempC: weather.lowTemp,
+          isHomeCity: isHome,
+          foreground: scene.foreground,
+          foregroundMuted: scene.foregroundMuted,
+        ),
       ),
     );
   }
