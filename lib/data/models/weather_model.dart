@@ -168,11 +168,16 @@ class WeeklyForecastModel {
   final String iconPath;
   final int chanceOfRain;
 
+  /// Whether this is the current day (the first forecast day), highlighted in
+  /// the weekly strip.
+  final bool isActive;
+
   WeeklyForecastModel({
     required this.day,
     required this.temperature,
     required this.iconPath,
     this.chanceOfRain = 0,
+    this.isActive = false,
   });
 
   factory WeeklyForecastModel.fromJson(Map<String, dynamic> json) {
@@ -181,6 +186,7 @@ class WeeklyForecastModel {
       temperature: (json['temperature'] ?? 0.0).toDouble(),
       iconPath: json['icon_path'] ?? '',
       chanceOfRain: (json['chance_of_rain'] as num?)?.toInt() ?? 0,
+      isActive: json['is_active'] ?? false,
     );
   }
 
@@ -190,6 +196,7 @@ class WeeklyForecastModel {
       'temperature': temperature,
       'icon_path': iconPath,
       'chance_of_rain': chanceOfRain,
+      'is_active': isActive,
     };
   }
 }

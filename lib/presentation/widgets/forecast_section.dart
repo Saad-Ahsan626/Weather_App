@@ -111,6 +111,7 @@ class _ForecastSectionState extends State<ForecastSection> {
             temperature: formatTemp(dayData.temperature, widget.unit),
             chanceOfRain: dayData.chanceOfRain,
             icon: WeatherAssetIcon(path: dayData.iconPath),
+            isActive: dayData.isActive,
           ),
         );
       },

@@ -8,6 +8,7 @@ class WeeklyBadge extends StatelessWidget {
   final String temperature;
   final Widget icon;
   final int chanceOfRain;
+  final bool isActive;
 
   const WeeklyBadge({
     super.key,
@@ -15,6 +16,7 @@ class WeeklyBadge extends StatelessWidget {
     required this.temperature,
     required this.icon,
     this.chanceOfRain = 0,
+    this.isActive = false,
   });
 
   @override
@@ -34,16 +36,33 @@ class WeeklyBadge extends StatelessWidget {
         vertical: responsiveHeight * 0.1,
         horizontal: responsiveWidth * 0.05,
       ),
+      // Today is highlighted (solid accent + glow) exactly like the current
+      // hour in the hourly strip.
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            accent.withValues(alpha: 0.6),
-            accent.withValues(alpha: 0.85),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: isActive ? accent : null,
+        gradient: isActive
+            ? null
+            : LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.6),
+                  accent.withValues(alpha: 0.85),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+        border: isActive
+            ? Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1)
+            : Border.all(color: Colors.transparent, width: 1),
         borderRadius: BorderRadius.circular(40),
+        boxShadow: isActive
+            ? [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.5),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : null,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,

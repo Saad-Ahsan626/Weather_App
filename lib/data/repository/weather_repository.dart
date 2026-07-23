@@ -144,13 +144,17 @@ class WeatherRepository {
     );
   }
 
-  /// Builds the hourly strip starting at the current local hour and rolling into
-  /// the next forecast day, so it never shows already-elapsed hours and the
-  /// current hour is flagged [isActive]. Capped at 24 entries.
+  /// Builds the hourly strip starting one hour *before* the current local hour,
+  /// so the current hour sits at the second position (previous hour, now, next
+  /// hour, …) and is flagged [isActive]. Rolls into the next forecast day and is
+  /// capped at 24 entries. At midnight there is no earlier hour in today's data,
+  /// so the current hour is first.
   static List<HourlyForecastModel> _buildHourly(
     List forecastDays,
     int currentHour,
   ) {
+    // Show the hour just before "now" as the leading item.
+    final int fromHour = currentHour - 1;
     final result = <HourlyForecastModel>[];
     for (
       var dayIndex = 0;
@@ -165,8 +169,9 @@ class WeatherRepository {
         final hourData = _asMap(h);
         final hourVal = _hourOf(hourData['time']);
         if (hourVal == null) continue;
-        // On today, skip hours that have already passed.
-        if (isToday && hourVal < currentHour) continue;
+        // On today, keep from one hour before "now" so the current hour is the
+        // second badge.
+        if (isToday && hourVal < fromHour) continue;
         final amPm = hourVal >= 12 ? 'PM' : 'AM';
         final displayHour = hourVal % 12 == 0 ? 12 : hourVal % 12;
         result.add(
@@ -188,23 +193,31 @@ class WeatherRepository {
     return result;
   }
 
+  /// Builds the weekly strip. The forecast starts at today, so the first day is
+  /// flagged [WeeklyForecastModel.isActive] to highlight it (the API returns no
+  /// past days, so there is no "yesterday" to lead with).
   static List<WeeklyForecastModel> _buildWeekly(List forecastDays) {
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return forecastDays.map((d) {
-      final dayData = _asMap(d);
+    final result = <WeeklyForecastModel>[];
+    for (var i = 0; i < forecastDays.length; i++) {
+      final dayData = _asMap(forecastDays[i]);
       final date = DateTime.tryParse(_str(dayData['date']));
       final dayName = date != null ? weekdays[date.weekday - 1] : 'Mon';
       final day = _asMap(dayData['day']);
-      return WeeklyForecastModel(
-        day: dayName,
-        temperature: _toDouble(day['avgtemp_c']),
-        iconPath: _mapConditionToAssetPath(
-          _str(_asMap(day['condition'])['text']),
-          true,
+      result.add(
+        WeeklyForecastModel(
+          day: dayName,
+          temperature: _toDouble(day['avgtemp_c']),
+          iconPath: _mapConditionToAssetPath(
+            _str(_asMap(day['condition'])['text']),
+            true,
+          ),
+          chanceOfRain: _toInt(day['daily_chance_of_rain']),
+          isActive: i == 0, // the first forecast day is today
         ),
-        chanceOfRain: _toInt(day['daily_chance_of_rain']),
       );
-    }).toList();
+    }
+    return result;
   }
 
   static String _mapConditionToAssetPath(
