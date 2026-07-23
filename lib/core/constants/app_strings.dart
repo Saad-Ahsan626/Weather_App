@@ -113,6 +113,16 @@ class AppStrings {
   static const String tooltipHome = 'Return to Original Location';
   static const String tooltipSavedCities = 'View Saved Cities';
   static const String tooltipAddCity = 'Search and add a city';
+  static const String tooltipSettings = 'Settings';
+
+  // Settings drawer
+  static const String settingsTitle = 'Settings';
+  static const String drawerSectionPreferences = 'PREFERENCES';
+  static const String drawerSectionGeneral = 'GENERAL';
+  static const String drawerTemperatureUnit = 'Temperature Unit';
+  static const String drawerAbout = 'About';
+  static const String drawerAboutSubtitle = 'Version, credits and info';
+  static const String appVersion = 'Version 1.0.0';
 
   // Error states (titles + messages surfaced by AppException)
   static const String errNetworkTitle = 'No Internet Connection';

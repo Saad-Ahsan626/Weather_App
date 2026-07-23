@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
-import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/city_search_screen.dart';
 import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
 
@@ -17,7 +16,7 @@ const double _kBumpPeak = 22; // highest point of the center curve
 const double _kBumpHalfWidth = 66; // half the curve's footprint
 const double _kButtonSize = 52;
 
-/// Bottom bar for the home screen: a location button (return to the home city)
+/// Bottom bar for the home screen: a settings button (opens the left sidebar)
 /// on the left, an add-a-city "+" raised in a curved cradle in the centre, and
 /// saved cities on the right. The surface is tinted from the current weather
 /// scene so it dresses itself for every scene like the rest of the home screen.
@@ -50,25 +49,12 @@ class CustomBottomNav extends ConsumerWidget {
               children: [
                 IconButton(
                   icon: const Icon(
-                    Icons.place_outlined,
+                    Icons.settings_outlined,
                     color: AppColors.textWhite,
-                    size: 28,
+                    size: 27,
                   ),
-                  tooltip: AppStrings.tooltipHome,
-                  onPressed: () async {
-                    final error = await ref
-                        .read(weatherViewModelProvider.notifier)
-                        .fetchWeatherForCurrentLocation();
-                    if (error != null && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(error.message),
-                          backgroundColor: Colors.redAccent,
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
+                  tooltip: AppStrings.tooltipSettings,
+                  onPressed: () => Scaffold.of(context).openDrawer(),
                 ),
                 const SizedBox(width: 72),
                 IconButton(

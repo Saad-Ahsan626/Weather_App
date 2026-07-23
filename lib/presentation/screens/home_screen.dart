@@ -10,13 +10,14 @@ import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
+import 'package:weather_app/presentation/widgets/app_drawer.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
 import 'package:weather_app/presentation/widgets/page_dots.dart';
 import 'package:weather_app/presentation/widgets/scene_theme.dart';
 import 'package:weather_app/presentation/widgets/custom_bottom_nav.dart';
-import 'package:weather_app/presentation/widgets/unit_toggle.dart';
+
 import 'package:weather_app/presentation/widgets/weather_details.dart';
 import 'package:weather_app/presentation/widgets/weather_skeleton.dart';
 import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
@@ -33,6 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      drawer: const AppDrawer(),
+      // The settings button opens the drawer; disable the edge-swipe so it can't
+      // fight the header's swipe-between-cities gesture.
+      drawerEnableOpenDragGesture: false,
       body: Stack(
         children: [
           // Full-scene background chosen from the current weather — of the home
@@ -79,12 +84,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
 
           // °C / °F unit switch, pinned top-right.
-          const Positioned(
-            top: 0,
-            right: AppSpacing.lg,
-            child: SafeArea(bottom: false, child: UnitToggle()),
-          ),
-
           DraggableScrollableSheet(
             initialChildSize: 0.42,
             minChildSize: 0.42,
@@ -369,10 +368,9 @@ class _CityPagerState extends ConsumerState<_CityPager> {
       ref.listen(savedCityWeatherProvider(activeKey), (previous, next) {
         final weather = next.asData?.value;
         if (weather != null && mounted) {
-          ref.read(weatherViewModelProvider.notifier).showCity(
-            activeKey,
-            weather,
-          );
+          ref
+              .read(weatherViewModelProvider.notifier)
+              .showCity(activeKey, weather);
         }
       });
     }
