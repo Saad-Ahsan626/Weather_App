@@ -110,6 +110,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
+                        // Breathing room at the top of the sheet: the scroll
+                        // viewport starts below this padding, so the forecast /
+                        // detail content can never rise to the sheet's top edge —
+                        // there's always this gap, then the content.
+                        padding: const EdgeInsets.only(top: 22),
                         // Pushes the accent down to the forecast + detail cards.
                         child: SceneTheme(
                           accent: scene.cardColor,
@@ -175,15 +180,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                               const AlwaysScrollableScrollPhysics(),
                                           child: Column(
                                             children: [
-                                              const SizedBox(height: 12),
-                                              Container(
-                                                height: 5,
-                                                width: 50,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black
-                                                      .withValues(alpha: 0.3),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
+                                              // Grab handle — inside the scroll so
+                                              // dragging it drives the sheet.
+                                              Center(
+                                                child: Container(
+                                                  height: 5,
+                                                  width: 50,
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.black
+                                                        .withValues(alpha: 0.3),
+                                                    borderRadius:
+                                                        BorderRadius.circular(10),
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(height: 20),
