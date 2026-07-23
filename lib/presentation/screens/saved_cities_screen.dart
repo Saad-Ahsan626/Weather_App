@@ -10,8 +10,10 @@ import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/widgets/weather_asset_icon.dart';
 
-// Card gradient matching the reference design's purple beam cards.
-const List<Color> _cardGradient = [Color(0xFF7A5FD0), Color(0xFF46329B)];
+// Card geometry and palette, matching the reference "purple beam" cards.
+const double _kCardHeight = 150;
+const double _kCardRadius = 26;
+const List<Color> _cardGradient = [Color(0xFF6B4FC6), Color(0xFF47309C)];
 
 /// Saved-cities list matching the reference design: one gradient card per city
 /// showing its live temperature, day range, "City, Country" label, and a big
@@ -67,6 +69,7 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
       ),
       body: Stack(
         children: [
+          // Same full-screen backdrop as the search screen.
           Positioned.fill(
             child: Image.asset(
               'assets/images/background.png',
@@ -89,9 +92,9 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
                   )
                 : ReorderableListView.builder(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    // Reordering is driven by the explicit drag handle on each
-                    // card, so the whole tile stays tappable (open) and
-                    // swipeable (delete) without gesture conflicts.
+                    // Reordering is a long-press on the card itself (see
+                    // _SavedCityCard), so the default handles stay off and the
+                    // tile keeps its tap-to-open and swipe-to-delete gestures.
                     buildDefaultDragHandles: false,
                     itemCount: savedCities.length,
                     onReorder: (oldIndex, newIndex) => ref
@@ -150,7 +153,7 @@ class _SavedCityCard extends ConsumerWidget {
         padding: const EdgeInsets.only(right: AppSpacing.xl),
         decoration: BoxDecoration(
           color: Colors.red.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(AppRadii.xl),
+          borderRadius: BorderRadius.circular(_kCardRadius),
         ),
         child: const Icon(Icons.delete, color: Colors.white),
       ),
@@ -163,68 +166,65 @@ class _SavedCityCard extends ConsumerWidget {
         // semantic action too.
         onDismiss: () =>
             ref.read(savedCitiesProvider.notifier).removeCity(city),
-        child: Container(
-          height: 128,
-          padding: const EdgeInsets.only(
-            left: AppSpacing.xl,
-            right: AppSpacing.md,
-            top: AppSpacing.lg,
-            bottom: AppSpacing.lg,
-          ),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: _cardGradient,
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.xl),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
+        // Long-press anywhere on the card to reorder; a tap opens, a swipe
+        // deletes — so there's no visible drag handle cluttering the design.
+        child: ReorderableDelayedDragStartListener(
+          index: index,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // A failed card retries its own fetch on tap instead of opening.
+            onTap: weatherAsync.hasError
+                ? () => ref.invalidate(savedCityWeatherProvider(city))
+                : () => onOpen(city),
+            child: Container(
+              height: _kCardHeight,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: _cardGradient,
+                ),
+                borderRadius: BorderRadius.circular(_kCardRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  // A failed card retries its own fetch on tap instead of opening.
-                  onTap: weatherAsync.hasError
-                      ? () => ref.invalidate(savedCityWeatherProvider(city))
-                      : () => onOpen(city),
-                  child: weatherAsync.when(
-                    loading: () => const Center(
-                      child: SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(_kCardRadius),
+                child: Stack(
+                  children: [
+                    // Lighter beam from the top-left and a glow behind the icon.
+                    const Positioned.fill(
+                      child: CustomPaint(painter: _BeamPainter()),
+                    ),
+                    Positioned.fill(
+                      child: weatherAsync.when(
+                        loading: () => const Center(
+                          child: SizedBox(
+                            height: 24,
+                            width: 24,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          ),
                         ),
+                        error: (_, _) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 26),
+                          child: _ErrorContent(city: city),
+                        ),
+                        data: (weather) =>
+                            _CardContent(weather: weather, unit: unit),
                       ),
                     ),
-                    error: (_, _) => _ErrorContent(city: city),
-                    data: (weather) =>
-                        _CardContent(weather: weather, unit: unit),
-                  ),
+                  ],
                 ),
               ),
-              // Drag handle: press and drag to reorder the list.
-              ReorderableDragStartListener(
-                index: index,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: AppSpacing.sm),
-                  child: Icon(
-                    Icons.drag_indicator,
-                    color: Colors.white.withValues(alpha: 0.5),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -232,6 +232,60 @@ class _SavedCityCard extends ConsumerWidget {
   }
 }
 
+/// Paints the card's lighter "spotlight" beam fanning from the top-left corner
+/// toward the icon, plus a soft radial glow behind the icon — the depth cues
+/// from the reference design.
+class _BeamPainter extends CustomPainter {
+  const _BeamPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+
+    // Wide beam.
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(w * 0.74, 0)
+        ..lineTo(w * 0.46, h)
+        ..lineTo(0, h * 0.52)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: 0.06),
+    );
+
+    // Tighter inner streak for the double-edge look.
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 0)
+        ..lineTo(w * 0.5, 0)
+        ..lineTo(w * 0.3, h)
+        ..lineTo(0, h * 0.34)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: 0.05),
+    );
+
+    // Glow behind the icon (upper-right).
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.16),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(
+          Rect.fromCircle(center: Offset(w * 0.78, h * 0.4), radius: w * 0.34),
+        ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BeamPainter oldDelegate) => false;
+}
+
+/// Content on the card: big temperature at the top-left, day range and place
+/// beneath it, and the large condition icon with its label on the right.
 class _CardContent extends StatelessWidget {
   final WeatherModel weather;
   final TempUnit unit;
@@ -245,78 +299,91 @@ class _CardContent extends StatelessWidget {
       weather.country,
     ].where((s) => s.isNotEmpty).join(', ');
 
-    return Row(
-      children: [
-        // FittedBox scales the whole text block down if a long place name or a
-        // large accessibility text scale would otherwise overflow the card.
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(26, 18, 18, 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Left: big temperature at the top, day range + place at the bottom.
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  formatTemp(weather.temperature, unit),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w300,
-                    height: 1.1,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    formatTemp(weather.temperature, unit),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 56,
+                      fontWeight: FontWeight.w600,
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'H:${formatTemp(weather.highTemp, unit)}  '
+                      'L:${formatTemp(weather.lowTemp, unit)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.6),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          // Right: large condition icon with its label beneath it.
+          SizedBox(
+            width: 124,
+            child: Column(
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: WeatherAssetIcon(path: weather.iconPath),
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  'H:${formatTemp(weather.highTemp, unit)}  '
-                  'L:${formatTemp(weather.lowTemp, unit)}',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  place,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    weather.weatherCondition,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        SizedBox(
-          width: 96,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: WeatherAssetIcon(path: weather.iconPath),
-                ),
-              ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  weather.weatherCondition,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
