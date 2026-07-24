@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/utils/location_service.dart';
+import 'package:weather_app/core/utils/weather_cache_store.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/models/map_place.dart';
 import 'package:weather_app/data/models/weather_model.dart';
@@ -64,12 +65,30 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     // the home location resolves to the same place name on every fetch instead
     // of flipping to a neighbour.
     final query = await locationService.resolveHomeQuery();
-    final data = await _fetchWeather(query);
-    _homeQuery = query;
-    homeCity = data.cityName;
-    _homeWeather = data;
-    currentQuery = query;
-    return data;
+    try {
+      final data = await _fetchWeather(query);
+      _homeQuery = query;
+      homeCity = data.cityName;
+      _homeWeather = data;
+      currentQuery = query;
+      // Persist the fresh snapshot so a later offline cold start can fall back
+      // to it (below) instead of showing an error.
+      unawaited(WeatherCacheStore.save(query, data));
+      return data;
+    } catch (e) {
+      // Offline or the service failed: fall back to the last cached snapshot for
+      // this home location so the app still opens with real, last-known
+      // conditions. Only when there's nothing cached does the error propagate.
+      final cached = await WeatherCacheStore.read(query);
+      if (cached != null) {
+        _homeQuery = query;
+        homeCity = cached.cityName;
+        _homeWeather = cached;
+        currentQuery = query;
+        return cached;
+      }
+      rethrow;
+    }
   }
 
   /// Adopts an already-loaded city as the current one, without re-fetching.
@@ -166,6 +185,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       _homeWeather = data;
       homeCity = data.cityName;
       currentQuery = _homeQuery;
+      unawaited(WeatherCacheStore.save(_homeQuery!, data));
       state = AsyncValue.data(data);
     } catch (_) {
       // Non-fatal: keep showing the cached home snapshot.
