@@ -7,6 +7,7 @@ import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
@@ -131,6 +132,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
               child: Image.asset(
                 scene.background,
                 fit: BoxFit.cover,
+                cacheWidth: backgroundCacheWidth(context),
                 errorBuilder: (context, error, stackTrace) =>
                     const ColoredBox(color: AppColors.backgroundDark),
               ),

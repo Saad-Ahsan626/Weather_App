@@ -9,6 +9,7 @@ import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/location_permission_prefs.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
@@ -238,6 +239,7 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
               child: Image.asset(
                 'assets/images/background.png',
                 fit: BoxFit.cover,
+                cacheWidth: backgroundCacheWidth(context),
                 errorBuilder: (context, error, stackTrace) =>
                     const ColoredBox(color: AppColors.backgroundDark),
               ),

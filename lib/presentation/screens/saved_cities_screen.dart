@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
@@ -74,6 +75,7 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
             child: Image.asset(
               'assets/images/background.png',
               fit: BoxFit.cover,
+              cacheWidth: backgroundCacheWidth(context),
               errorBuilder: (context, error, stackTrace) =>
                   const ColoredBox(color: AppColors.backgroundDark),
             ),

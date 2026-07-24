@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
@@ -117,6 +118,7 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
             child: Image.asset(
               'assets/images/background.png',
               fit: BoxFit.cover,
+              cacheWidth: backgroundCacheWidth(context),
             ),
           ),
           SafeArea(

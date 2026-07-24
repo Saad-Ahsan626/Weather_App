@@ -5,6 +5,7 @@ import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/day_night.dart';
 import 'package:weather_app/core/utils/onboarding_prefs.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/presentation/screens/location_gate_screen.dart';
 import 'package:weather_app/presentation/screens/onboarding_screen.dart';
 
@@ -58,12 +59,17 @@ class _SplashScreenState extends State<SplashScreen>
     if (_precached) return;
     _precached = true;
     // Warm the image cache up front so decoding doesn't hitch the first frames
-    // of the entrance animation.
+    // of the entrance animation. Decode at screen width (matching the widget's
+    // cacheWidth) so the precache and the on-screen image share one cache entry.
+    final int w = backgroundCacheWidth(context);
     precacheImage(
-      AssetImage(
-        _isDay
-            ? 'assets/home_screen/sunny.jpeg'
-            : 'assets/home_screen/night.jpeg',
+      ResizeImage(
+        AssetImage(
+          _isDay
+              ? 'assets/home_screen/sunny.jpeg'
+              : 'assets/home_screen/night.jpeg',
+        ),
+        width: w,
       ),
       context,
     );
@@ -140,6 +146,7 @@ class _SplashScreenState extends State<SplashScreen>
                         : 'assets/home_screen/night.jpeg',
                     fit: BoxFit.cover,
                     alignment: Alignment.topCenter,
+                    cacheWidth: backgroundCacheWidth(context),
                     errorBuilder: (context, error, stackTrace) =>
                         const ColoredBox(color: AppColors.secondaryPurple),
                   ),

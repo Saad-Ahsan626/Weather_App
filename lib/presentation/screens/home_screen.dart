@@ -5,6 +5,7 @@ import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/home_scene.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
@@ -64,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       scene.background,
                       key: ValueKey(scene.background),
                       fit: BoxFit.cover,
+                      cacheWidth: backgroundCacheWidth(context),
                       errorBuilder: (context, error, stackTrace) =>
                           const ColoredBox(color: AppColors.backgroundDark),
                     ),
