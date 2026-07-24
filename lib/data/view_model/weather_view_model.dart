@@ -203,11 +203,20 @@ final weatherViewModelProvider =
 /// Live weather for one saved city (keyed by its stored name), fetched
 /// independently of the main weather state so the saved-cities cards can show
 /// per-city temperatures without touching what the home screen displays.
-/// autoDispose: leaving the saved-cities screen drops the fetches, and
-/// re-entering gets fresh data.
+///
+/// A successful result is kept cached for a short window, so re-opening the
+/// saved-cities list (or swiping back to a city in the home pager) is instant
+/// instead of re-fetching. The cache self-expires, so it still refreshes later;
+/// a failed fetch is not cached, so a retry re-runs immediately.
 final savedCityWeatherProvider = FutureProvider.autoDispose
-    .family<WeatherModel, String>((ref, city) {
-      return ref.watch(weatherRepositoryProvider).getWeatherForCity(city);
+    .family<WeatherModel, String>((ref, city) async {
+      final weather = await ref
+          .read(weatherRepositoryProvider)
+          .getWeatherForCity(city);
+      final link = ref.keepAlive();
+      final timer = Timer(const Duration(minutes: 10), link.close);
+      ref.onDispose(timer.cancel);
+      return weather;
     });
 
 /// Autocomplete suggestions for a partial search [query]. autoDispose so each

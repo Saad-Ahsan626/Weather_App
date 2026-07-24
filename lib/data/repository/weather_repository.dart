@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:weather_app/core/error/app_exception.dart';
+import 'package:weather_app/core/utils/concurrency_gate.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/service/weather_api_service.dart';
@@ -18,10 +19,19 @@ WeatherModel _parseWeatherResponse(String body) {
 class WeatherRepository {
   final WeatherApiService _apiService;
 
+  // Caps concurrent weather fetches app-wide (shared across all instances), so
+  // opening a list of saved cities doesn't fire every request and spawn every
+  // parse isolate at the same moment. A few run at once; the rest queue.
+  static final ConcurrencyGate _fetchGate = ConcurrencyGate(3);
+
   WeatherRepository({WeatherApiService? apiService})
     : _apiService = apiService ?? WeatherApiService();
 
-  Future<WeatherModel> getWeatherForCity(String city) async {
+  Future<WeatherModel> getWeatherForCity(String city) {
+    return _fetchGate.run(() => _fetchAndParse(city));
+  }
+
+  Future<WeatherModel> _fetchAndParse(String city) async {
     try {
       final body = await _apiService.fetchWeatherBody(city);
       // Decode + map on a background isolate to keep the UI thread responsive.
