@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/error/app_exception.dart';
+import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/widgets/map_location_picker.dart';
+
+/// The two ways to add a city on this screen: a text search or a map pin.
+enum _PickMode { search, map }
 
 /// Add-a-city screen opened from the "+" button: a search field with live
 /// type-ahead suggestions from WeatherAPI. Picking a suggestion (or submitting
@@ -32,6 +38,10 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
   // debounce so we don't hit the API on every keystroke.
   String _query = '';
   bool _isLoading = false;
+
+  // Which add-a-city method is on screen. The map is only built in map mode, so
+  // its platform-view weight stays out of the text-search rebuild path.
+  _PickMode _mode = _PickMode.search;
 
   @override
   void dispose() {
@@ -122,20 +132,144 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
             ),
           ),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                children: [
-                  _searchField(),
-                  const SizedBox(height: AppSpacing.lg),
-                  Expanded(child: _suggestions()),
-                ],
-              ),
+            child: Column(
+              children: [
+                // The toggle stays inset; the map below goes edge-to-edge so it
+                // fills the screen width with no side gaps.
+                const SizedBox(height: AppSpacing.lg),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  child: _modeToggle(),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Expanded(
+                  child: _mode == _PickMode.search
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.lg,
+                            0,
+                            AppSpacing.lg,
+                            AppSpacing.lg,
+                          ),
+                          child: _searchView(),
+                        )
+                      : MapLocationPicker(
+                          initialCenter: _initialMapCenter(),
+                          enabled: !_isLoading,
+                          onConfirm: (query, save) =>
+                              _load(query: query, save: save),
+                        ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// The text-search half: field on top, live suggestions below.
+  Widget _searchView() {
+    return Column(
+      children: [
+        _searchField(),
+        const SizedBox(height: AppSpacing.lg),
+        Expanded(child: _suggestions()),
+      ],
+    );
+  }
+
+  void _switchMode(_PickMode mode) {
+    if (_mode == mode) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _mode = mode);
+  }
+
+  /// A glass two-segment control to switch between the search and map methods.
+  Widget _modeToggle() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: AppOpacities.scrim),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        children: [
+          _modeSegment(
+            AppStrings.pickModeSearch,
+            CupertinoIcons.search,
+            _PickMode.search,
+          ),
+          _modeSegment(
+            AppStrings.pickModeMap,
+            CupertinoIcons.map,
+            _PickMode.map,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _modeSegment(String label, IconData icon, _PickMode mode) {
+    final bool selected = _mode == mode;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _switchMode(mode),
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: AppDurations.fast,
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [
+                      AppColors.primaryPurple,
+                      AppColors.accentPurple,
+                    ],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected ? Colors.white : Colors.white60,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? Colors.white : Colors.white60,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Starting camera centre for the map: the user's already-resolved home
+  /// coordinate (no fresh GPS prompt), falling back to a low-zoom world view.
+  LatLng _initialMapCenter() {
+    final home = ref.read(weatherViewModelProvider.notifier).homeQuery;
+    if (home != null) {
+      final parts = home.split(',');
+      if (parts.length == 2) {
+        final lat = double.tryParse(parts[0].trim());
+        final lon = double.tryParse(parts[1].trim());
+        if (lat != null && lon != null) return LatLng(lat, lon);
+      }
+    }
+    return const LatLng(20, 0);
   }
 
   Widget _suggestions() {

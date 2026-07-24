@@ -4,11 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/utils/location_service.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
+import 'package:weather_app/data/models/map_place.dart';
 import 'package:weather_app/data/models/weather_model.dart';
+import 'package:weather_app/data/repository/mapbox_geocoding_repository.dart';
 import 'package:weather_app/data/repository/weather_repository.dart';
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   return WeatherRepository();
+});
+
+final mapboxGeocodingRepositoryProvider = Provider<MapboxGeocodingRepository>((
+  ref,
+) {
+  return MapboxGeocodingRepository();
 });
 
 final locationServiceProvider = Provider<LocationService>((ref) {
@@ -224,4 +232,12 @@ final savedCityWeatherProvider = FutureProvider.autoDispose
 final citySearchProvider = FutureProvider.autoDispose
     .family<List<CitySuggestion>, String>((ref, query) {
       return ref.watch(weatherRepositoryProvider).searchCities(query);
+    });
+
+/// Forward-geocoding results for the map picker's "search an area" field.
+/// autoDispose so each settled query's results are dropped as the field moves
+/// on, mirroring [citySearchProvider].
+final mapSearchProvider = FutureProvider.autoDispose
+    .family<List<MapPlace>, String>((ref, query) {
+      return ref.watch(mapboxGeocodingRepositoryProvider).search(query);
     });

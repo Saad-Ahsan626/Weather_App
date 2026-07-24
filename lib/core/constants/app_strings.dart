@@ -87,6 +87,15 @@ class AppStrings {
       'Search for a city to add it\nto your saved cities.';
   static const String searchNoResults = 'No matching cities found.';
 
+  // Add-city mode toggle + map picker
+  static const String pickModeSearch = 'Search';
+  static const String pickModeMap = 'Map';
+  static const String mapSearchHint = 'Search for a place';
+  static const String mapPinHint = 'Move the map to position the pin';
+  static const String mapUseLocation = 'Use this location';
+  static const String mapUnavailable =
+      'The map isn\'t available right now.\nUse Search to add a city instead.';
+
   // Location gate (between splash/onboarding and the room screen)
   static const String gateLoading = 'Getting your local weather…';
 
