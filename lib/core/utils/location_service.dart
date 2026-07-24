@@ -53,15 +53,24 @@ class LocationService {
       throw const LocationPermissionDeniedException();
     }
 
+    // Fast path: a fix the OS already has cached is returned instantly, avoiding
+    // a cold GPS start entirely. It's precise enough for city-level weather.
     try {
-      // Give a high-accuracy GPS cold start room to complete (5s was too tight
-      // and threw spuriously indoors/on cellular). `timeLimit` also cancels the
-      // native request on timeout rather than leaking it like an external
-      // `.timeout()` would.
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+    } catch (_) {
+      // No cached fix available — fall through to a live lookup.
+    }
+
+    try {
+      // No cached fix: take a live one. `medium` accuracy resolves far faster
+      // than `high` (which forces a fresh satellite fix) and is ample for
+      // city-level weather. `timeLimit` also cancels the native request on
+      // timeout rather than leaking it like an external `.timeout()` would.
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 15),
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
         ),
       );
     } on TimeoutException {
@@ -84,25 +93,45 @@ class LocationService {
   /// Location/permission failures propagate as typed exceptions from
   /// [getCurrentPosition], exactly as a direct GPS lookup would.
   Future<String> resolveHomeQuery() async {
-    final position = await getCurrentPosition();
     final anchor = await HomeLocationStore.read();
 
     if (anchor != null) {
+      // Fast path: reuse the stored anchor *immediately* — no GPS wait on the
+      // critical path. This is what makes a returning user's launch fast: the
+      // first screen no longer blocks on a cold GPS fix. A genuine relocation is
+      // picked up by a lightweight background check that re-anchors for the next
+      // launch (see [_maybeReanchor]).
+      unawaited(_maybeReanchor(anchor));
+      return _snap(anchor.lat, anchor.lng);
+    }
+
+    // First run only: no anchor yet, so resolve a real fix now (last-known
+    // first, else a live medium-accuracy lookup) and anchor it.
+    final position = await getCurrentPosition();
+    await HomeLocationStore.save(position.latitude, position.longitude);
+    return _snap(position.latitude, position.longitude);
+  }
+
+  /// Background-only: cheaply checks whether the user has genuinely moved away
+  /// from the stored [anchor] and, if so, re-anchors for the *next* launch. Uses
+  /// the OS's last-known fix (no cold GPS start) and never blocks the UI or
+  /// throws — a failure just leaves the existing anchor in place.
+  Future<void> _maybeReanchor(({double lat, double lng}) anchor) async {
+    try {
+      final position = await Geolocator.getLastKnownPosition();
+      if (position == null) return;
       final movedMeters = Geolocator.distanceBetween(
         anchor.lat,
         anchor.lng,
         position.latitude,
         position.longitude,
       );
-      if (movedMeters <= _reanchorMeters) {
-        // Still at the anchored location — reuse it so the name never flips.
-        return _snap(anchor.lat, anchor.lng);
+      if (movedMeters > _reanchorMeters) {
+        await HomeLocationStore.save(position.latitude, position.longitude);
       }
+    } catch (_) {
+      // Non-fatal: keep the current anchor.
     }
-
-    // First run, or moved beyond the threshold: set a fresh anchor.
-    await HomeLocationStore.save(position.latitude, position.longitude);
-    return _snap(position.latitude, position.longitude);
   }
 
   // Rounds to ~1 km (2 decimal places) so jittery reads collapse to one query.

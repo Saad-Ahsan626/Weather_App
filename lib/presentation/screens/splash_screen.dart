@@ -1,22 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/day_night.dart';
+import 'package:weather_app/core/utils/home_location_store.dart';
 import 'package:weather_app/core/utils/onboarding_prefs.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
+import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/location_gate_screen.dart';
 import 'package:weather_app/presentation/screens/onboarding_screen.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   // Decided from the phone's clock at launch, so the splash shows the sunny or
   // night scene without waiting on the weather/GPS fetch.
@@ -50,7 +55,28 @@ class _SplashScreenState extends State<SplashScreen>
     // suppress the reopen-from-background restart until the main app is reached.
     AppFlow.inMainApp = false;
     _animationController.forward();
+    _warmWeather();
     WidgetsBinding.instance.addPostFrameCallback((_) => _initializeApp());
+  }
+
+  /// Starts resolving the home weather *during* the splash animation so the
+  /// network fetch overlaps the 3-second hold instead of only beginning once the
+  /// location gate mounts — by the time the gate is reached the data is often
+  /// already loaded, so it navigates to the room screen almost immediately.
+  ///
+  /// Guarded to returning users (a home anchor already exists): only then can
+  /// the fetch proceed without a GPS wait or a permission prompt, both of which
+  /// belong to the gate/onboarding step, not the splash.
+  Future<void> _warmWeather() async {
+    final anchor = await HomeLocationStore.read();
+    if (anchor == null || !mounted) return;
+    // Fire-and-forget: kick off the shared provider's fetch and swallow any
+    // error here — the gate re-fetches on error, so a failed warm is harmless.
+    unawaited(
+      ref
+          .read(weatherViewModelProvider.future)
+          .then((_) {}, onError: (_, _) {}),
+    );
   }
 
   @override
