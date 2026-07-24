@@ -233,24 +233,29 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
                 : null,
             borderRadius: BorderRadius.circular(AppRadii.pill),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: selected ? Colors.white : Colors.white60,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                label,
-                style: TextStyle(
+          // Scale the icon + label down rather than overflow when a segment is
+          // narrow (small phones + large accessibility text scales).
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
                   color: selected ? Colors.white : Colors.white60,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? Colors.white : Colors.white60,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -298,22 +303,27 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
   }
 
   Widget _hint() {
+    // Scale down instead of overflowing when the area is short (small phones +
+    // large text scales, with the mode toggle taking a slice of the height).
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            CupertinoIcons.search,
-            size: 42,
-            color: Colors.white.withValues(alpha: 0.25),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const Text(
-            AppStrings.searchEmptyHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white54, fontSize: 15, height: 1.4),
-          ),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              CupertinoIcons.search,
+              size: 42,
+              color: Colors.white.withValues(alpha: 0.25),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const Text(
+              AppStrings.searchEmptyHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white54, fontSize: 15, height: 1.4),
+            ),
+          ],
+        ),
       ),
     );
   }
