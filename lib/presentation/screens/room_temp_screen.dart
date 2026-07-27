@@ -23,7 +23,23 @@ const double _kMaxTemp = 30.0;
 
 class RoomTempScreen extends ConsumerStatefulWidget {
   final OutdoorConditions outdoor;
-  const RoomTempScreen({super.key, required this.outdoor});
+
+  /// The city these outdoor conditions belong to. The resulting estimate is
+  /// tagged with it so the home screen shows the indoor reading on that exact
+  /// city's card.
+  final String cityName;
+
+  /// How to leave after calculating. On the initial launch (splash → gate →
+  /// here) the room screen *replaces* itself with home. When reopened from the
+  /// settings drawer, home is already underneath, so it just pops back to it.
+  final bool returnToHome;
+
+  const RoomTempScreen({
+    super.key,
+    required this.outdoor,
+    this.cityName = '',
+    this.returnToHome = false,
+  });
 
   @override
   ConsumerState<RoomTempScreen> createState() => _RoomTempScreenState();
@@ -78,13 +94,21 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
         .read(roomTempViewModelProvider.notifier)
         .calculateRoomTemp(
           outdoor: widget.outdoor,
+          forCity: widget.cityName,
           roomSize: _roomSize,
           sunlight: _sunlight,
           climateSystem: _climateSystem,
           targetTemp: _targetTemp,
           runtimeMinutes: calculatedRuntime,
         );
-    Navigator.pushReplacementNamed(context, RoutesName.homeScreen);
+
+    // Reopened from settings: home is already on the stack, so pop back to it
+    // (it watches the estimate and updates). On first launch, replace into home.
+    if (widget.returnToHome) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacementNamed(context, RoutesName.homeScreen);
+    }
   }
 
   Future<void> _pickStartTime() async {

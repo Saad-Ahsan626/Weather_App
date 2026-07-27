@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -105,6 +104,7 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
         context,
         MaterialPageRoute(
           builder: (_) => RoomTempScreen(
+            cityName: weather.cityName,
             outdoor: OutdoorConditions(
               currentTemp: weather.temperature,
               highTemp: weather.highTemp,
@@ -160,7 +160,9 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
             unawaited(LocationPermissionPrefs.setDeniedCount(_deniedCount));
             // Still under the limit → ask again next tap; at the limit the
             // message switches to "Open Settings" (see [_promptFor]).
-            setState(() => _failure = const LocationPermissionDeniedException());
+            setState(
+              () => _failure = const LocationPermissionDeniedException(),
+            );
         }
       case _PromptKind.openAppSettings:
         await Geolocator.openAppSettings();

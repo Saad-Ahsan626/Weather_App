@@ -2,12 +2,17 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_review/in_app_review.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
+import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
 
 /// Left settings sidebar: a frosted-glass panel, tinted to the current weather
@@ -78,6 +83,12 @@ class AppDrawer extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.lg),
                         const _SectionLabel(AppStrings.drawerSectionGeneral),
                         _DrawerTile(
+                          icon: Icons.calculate_rounded,
+                          title: AppStrings.drawerRecalculate,
+                          subtitle: AppStrings.drawerRecalculateSubtitle,
+                          onTap: () => _recalculate(context, ref),
+                        ),
+                        _DrawerTile(
                           icon: Icons.location_city_rounded,
                           title: AppStrings.savedCitiesTitle,
                           onTap: () {
@@ -89,6 +100,18 @@ class AppDrawer extends ConsumerWidget {
                               ),
                             );
                           },
+                        ),
+                        _DrawerTile(
+                          icon: Icons.star_rounded,
+                          title: AppStrings.drawerRateApp,
+                          subtitle: AppStrings.drawerRateAppSubtitle,
+                          onTap: _rateApp,
+                        ),
+                        _DrawerTile(
+                          icon: Icons.share_rounded,
+                          title: AppStrings.drawerShareApp,
+                          subtitle: AppStrings.drawerShareAppSubtitle,
+                          onTap: _shareApp,
                         ),
                         _DrawerTile(
                           icon: Icons.info_outline_rounded,
@@ -106,6 +129,62 @@ class AppDrawer extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// Reopens the room-temperature calculator for the city currently on screen,
+  /// using its live outdoor conditions. The resulting estimate is tagged with
+  /// that city so it shows on the same card back on home. Returns to the
+  /// existing home screen (which is still underneath) rather than replacing it.
+  void _recalculate(BuildContext context, WidgetRef ref) {
+    final weather = ref.read(weatherViewModelProvider).asData?.value;
+    if (weather == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(AppStrings.weatherNotReady),
+          backgroundColor: Colors.redAccent,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    Navigator.pop(context); // close the drawer first
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomTempScreen(
+          cityName: weather.cityName,
+          returnToHome: true,
+          outdoor: OutdoorConditions(
+            currentTemp: weather.temperature,
+            highTemp: weather.highTemp,
+            lowTemp: weather.lowTemp,
+            uvIndex: weather.uvIndex,
+            windSpeedKph: weather.windSpeed,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Asks for an in-app rating; falls back to opening the store listing. Both
+  /// are no-ops until the app is published, so failures are swallowed.
+  Future<void> _rateApp() async {
+    final review = InAppReview.instance;
+    try {
+      if (await review.isAvailable()) {
+        await review.requestReview();
+      } else {
+        await review.openStoreListing();
+      }
+    } catch (_) {
+      // Store not reachable (e.g. not yet published) — nothing to surface.
+    }
+  }
+
+  Future<void> _shareApp() {
+    return SharePlus.instance.share(
+      ShareParams(text: AppStrings.shareAppMessage),
     );
   }
 

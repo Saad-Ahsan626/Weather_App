@@ -129,9 +129,22 @@ class AppStrings {
   static const String drawerSectionPreferences = 'PREFERENCES';
   static const String drawerSectionGeneral = 'GENERAL';
   static const String drawerTemperatureUnit = 'Temperature Unit';
+  static const String drawerRecalculate = 'Recalculate Indoor Temp';
+  static const String drawerRecalculateSubtitle =
+      'Estimate again for the current city';
+  static const String drawerRateApp = 'Rate App';
+  static const String drawerRateAppSubtitle = 'Enjoying it? Leave a rating';
+  static const String drawerShareApp = 'Share App';
+  static const String drawerShareAppSubtitle = 'Tell a friend about Room Temp';
   static const String drawerAbout = 'About';
   static const String drawerAboutSubtitle = 'Version, credits and info';
   static const String appVersion = 'Version 1.0.0';
+
+  static const String shareAppMessage =
+      'Check out Room Temp — live local weather plus a smart estimate of the '
+      'temperature inside any room. Give it a try!';
+  static const String weatherNotReady =
+      'Weather isn\'t ready yet. Please try again in a moment.';
 
   // Error states (titles + messages surfaced by AppException)
   static const String errNetworkTitle = 'No Internet Connection';
