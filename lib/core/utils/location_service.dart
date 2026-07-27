@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/utils/home_location_store.dart';
@@ -55,29 +56,55 @@ class LocationService {
 
     // Fast path: a fix the OS already has cached is returned instantly, avoiding
     // a cold GPS start entirely. It's precise enough for city-level weather.
+    // Guarded with a short timeout so a device where this native call stalls
+    // can't hang the whole launch — we simply fall through to a live lookup.
     try {
-      final last = await Geolocator.getLastKnownPosition();
+      final last = await Geolocator.getLastKnownPosition().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () => null,
+      );
       if (last != null) return last;
     } catch (_) {
       // No cached fix available — fall through to a live lookup.
     }
 
+    // No cached fix: take a live one. The external `.timeout()` in [_liveFix] is
+    // the real backstop — geolocator's own `timeLimit` does NOT reliably fire on
+    // every device/emulator, so without a hard cap the whole launch can hang
+    // forever waiting on a fix that never arrives. Try the fused provider first
+    // (fast, uses wifi/cell), then fall back to the platform LocationManager,
+    // which still delivers when Google Play Services can't (some emulators and
+    // de-Googled devices).
     try {
-      // No cached fix: take a live one. `medium` accuracy resolves far faster
-      // than `high` (which forces a fresh satellite fix) and is ample for
-      // city-level weather. `timeLimit` also cancels the native request on
-      // timeout rather than leaking it like an external `.timeout()` would.
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 12),
-        ),
-      );
-    } on TimeoutException {
-      throw const LocationUnavailableException();
+      return await _liveFix(forceLocationManager: false);
     } catch (_) {
-      throw const LocationUnavailableException();
+      try {
+        return await _liveFix(forceLocationManager: true);
+      } catch (_) {
+        throw const LocationUnavailableException();
+      }
     }
+  }
+
+  /// A single live-fix attempt, hard-capped so it can never hang. `medium`
+  /// accuracy resolves far faster than `high` and is ample for city-level
+  /// weather. On Android, [forceLocationManager] chooses the platform
+  /// LocationManager over the fused provider.
+  Future<Position> _liveFix({required bool forceLocationManager}) {
+    final LocationSettings settings =
+        defaultTargetPlatform == TargetPlatform.android
+        ? AndroidSettings(
+            accuracy: LocationAccuracy.medium,
+            forceLocationManager: forceLocationManager,
+            timeLimit: const Duration(seconds: 10),
+          )
+        : const LocationSettings(
+            accuracy: LocationAccuracy.medium,
+            timeLimit: Duration(seconds: 10),
+          );
+    return Geolocator.getCurrentPosition(
+      locationSettings: settings,
+    ).timeout(const Duration(seconds: 12));
   }
 
   /// Resolves a stable `"lat,lng"` query for the user's home location, tolerant
@@ -118,7 +145,10 @@ class LocationService {
   /// throws — a failure just leaves the existing anchor in place.
   Future<void> _maybeReanchor(({double lat, double lng}) anchor) async {
     try {
-      final position = await Geolocator.getLastKnownPosition();
+      final position = await Geolocator.getLastKnownPosition().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () => null,
+      );
       if (position == null) return;
       final movedMeters = Geolocator.distanceBetween(
         anchor.lat,
