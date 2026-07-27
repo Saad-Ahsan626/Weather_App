@@ -61,13 +61,20 @@ class _HomeScreenState extends State<HomeScreen> {
                       fit: StackFit.expand,
                       children: [...previousChildren, ?currentChild],
                     ),
-                    child: Image.asset(
-                      scene.background,
+                    // Some scenes bake the house low in the frame; a per-scene
+                    // zoom anchored at the bottom lifts it above the forecast
+                    // sheet (the hidden foreground stays behind the sheet).
+                    child: Transform.scale(
                       key: ValueKey(scene.background),
-                      fit: BoxFit.cover,
-                      cacheWidth: backgroundCacheWidth(context),
-                      errorBuilder: (context, error, stackTrace) =>
-                          const ColoredBox(color: AppColors.backgroundDark),
+                      scale: scene.backgroundZoom,
+                      alignment: Alignment.bottomCenter,
+                      child: Image.asset(
+                        scene.background,
+                        fit: BoxFit.cover,
+                        cacheWidth: backgroundCacheWidth(context),
+                        errorBuilder: (context, error, stackTrace) =>
+                            const ColoredBox(color: AppColors.backgroundDark),
+                      ),
                     ),
                   );
                 },

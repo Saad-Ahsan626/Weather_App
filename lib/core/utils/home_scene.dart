@@ -31,6 +31,11 @@ class HomeScene {
   /// the house.
   final double contentAnchor;
 
+  /// Zoom applied to the background, anchored at the bottom, so a scene whose
+  /// house is composed low in the art can be lifted into view above the forecast
+  /// sheet (the hidden foreground stays behind the sheet). 1.0 leaves it as-is.
+  final double backgroundZoom;
+
   const HomeScene({
     required this.background,
     required this.foreground,
@@ -38,6 +43,7 @@ class HomeScene {
     required this.sheetColor,
     required this.cardColor,
     required this.contentAnchor,
+    this.backgroundZoom = 1.0,
   });
 }
 
@@ -56,15 +62,21 @@ const Color _nightAccent = Color(0xFF3E2E7E); // deep purple
 const Color _cloudyDayAccent = Color(0xFF4F5B82); // overcast slate blue
 const Color _cloudyNightAccent = Color(0xFF313A63); // deep overcast blue
 
-HomeScene _scene(String file, Color ink, Color accent, double anchor) =>
-    HomeScene(
-      background: '$_dir/$file',
-      foreground: ink,
-      foregroundMuted: ink.withValues(alpha: 0.6),
-      sheetColor: accent.withValues(alpha: 0.42),
-      cardColor: accent,
-      contentAnchor: anchor,
-    );
+HomeScene _scene(
+  String file,
+  Color ink,
+  Color accent,
+  double anchor, {
+  double zoom = 1.0,
+}) => HomeScene(
+  background: '$_dir/$file',
+  foreground: ink,
+  foregroundMuted: ink.withValues(alpha: 0.6),
+  sheetColor: accent.withValues(alpha: 0.42),
+  cardColor: accent,
+  contentAnchor: anchor,
+  backgroundZoom: zoom,
+);
 
 /// Resolves the home scene for a WeatherAPI condition string and day/night flag.
 ///
@@ -87,7 +99,13 @@ HomeScene homeSceneFor(String condition, bool isDay) {
           ? _scene('cloudy_day.jpeg', _darkInk, _cloudyDayAccent, 0.32)
           : _scene('cloudy_night.jpeg', Colors.white, _cloudyNightAccent, 0.33);
     case WeatherSceneKind.night:
-      return _scene('night.jpeg', Colors.white, _nightAccent, 0.33);
+      return _scene(
+        'night.jpeg',
+        Colors.white,
+        _nightAccent,
+        0.30,
+        zoom: 1.15,
+      );
     case WeatherSceneKind.clearDay:
       return _scene('sunny.jpeg', _darkInk, _sunnyAccent, 0.30);
   }
@@ -98,5 +116,5 @@ HomeScene homeSceneFor(String condition, bool isDay) {
 HomeScene fallbackHomeScene() {
   return isDaytime()
       ? _scene('sunny.jpeg', _darkInk, _sunnyAccent, 0.30)
-      : _scene('night.jpeg', Colors.white, _nightAccent, 0.33);
+      : _scene('night.jpeg', Colors.white, _nightAccent, 0.30, zoom: 1.15);
 }
