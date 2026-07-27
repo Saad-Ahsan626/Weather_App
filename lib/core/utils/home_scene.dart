@@ -23,12 +23,21 @@ class HomeScene {
   /// Accent hue for the forecast + detail cards.
   final Color cardColor;
 
+  /// Fraction of the screen height at which the city-data block's **bottom**
+  /// sits — tuned per scene so the readings always rest just above that scene's
+  /// baked-in house instead of floating at a single fixed spot (the house is
+  /// higher in the sunny/cloudy art, lower in the night/snow art). The block is
+  /// bottom-anchored to this line, so larger text grows upward, never down onto
+  /// the house.
+  final double contentAnchor;
+
   const HomeScene({
     required this.background,
     required this.foreground,
     required this.foregroundMuted,
     required this.sheetColor,
     required this.cardColor,
+    required this.contentAnchor,
   });
 }
 
@@ -47,13 +56,15 @@ const Color _nightAccent = Color(0xFF3E2E7E); // deep purple
 const Color _cloudyDayAccent = Color(0xFF4F5B82); // overcast slate blue
 const Color _cloudyNightAccent = Color(0xFF313A63); // deep overcast blue
 
-HomeScene _scene(String file, Color ink, Color accent) => HomeScene(
-  background: '$_dir/$file',
-  foreground: ink,
-  foregroundMuted: ink.withValues(alpha: 0.6),
-  sheetColor: accent.withValues(alpha: 0.42),
-  cardColor: accent,
-);
+HomeScene _scene(String file, Color ink, Color accent, double anchor) =>
+    HomeScene(
+      background: '$_dir/$file',
+      foreground: ink,
+      foregroundMuted: ink.withValues(alpha: 0.6),
+      sheetColor: accent.withValues(alpha: 0.42),
+      cardColor: accent,
+      contentAnchor: anchor,
+    );
 
 /// Resolves the home scene for a WeatherAPI condition string and day/night flag.
 ///
@@ -65,20 +76,20 @@ HomeScene _scene(String file, Color ink, Color accent) => HomeScene(
 HomeScene homeSceneFor(String condition, bool isDay) {
   switch (weatherSceneKind(condition, isDay)) {
     case WeatherSceneKind.snow:
-      return _scene('snow.jpeg', Colors.white, _snowAccent);
+      return _scene('snow.jpeg', Colors.white, _snowAccent, 0.37);
     case WeatherSceneKind.rain:
-      return _scene('rainy.jpeg', Colors.white, _rainAccent);
+      return _scene('rainy.jpeg', Colors.white, _rainAccent, 0.32);
     case WeatherSceneKind.fog:
-      return _scene('foggy.jpeg', _darkInk, _fogAccent);
+      return _scene('foggy.jpeg', _darkInk, _fogAccent, 0.35);
     case WeatherSceneKind.cloudy:
       // Bright overcast sky by day (dark ink), dark cloudy night (white ink).
       return isDay
-          ? _scene('cloudy_day.jpeg', _darkInk, _cloudyDayAccent)
-          : _scene('cloudy_night.jpeg', Colors.white, _cloudyNightAccent);
+          ? _scene('cloudy_day.jpeg', _darkInk, _cloudyDayAccent, 0.32)
+          : _scene('cloudy_night.jpeg', Colors.white, _cloudyNightAccent, 0.33);
     case WeatherSceneKind.night:
-      return _scene('night.jpeg', Colors.white, _nightAccent);
+      return _scene('night.jpeg', Colors.white, _nightAccent, 0.33);
     case WeatherSceneKind.clearDay:
-      return _scene('sunny.jpeg', _darkInk, _sunnyAccent);
+      return _scene('sunny.jpeg', _darkInk, _sunnyAccent, 0.30);
   }
 }
 
@@ -86,6 +97,6 @@ HomeScene homeSceneFor(String condition, bool isDay) {
 /// the device clock so the screen isn't jarringly wrong before data arrives.
 HomeScene fallbackHomeScene() {
   return isDaytime()
-      ? _scene('sunny.jpeg', _darkInk, _sunnyAccent)
-      : _scene('night.jpeg', Colors.white, _nightAccent);
+      ? _scene('sunny.jpeg', _darkInk, _sunnyAccent, 0.30)
+      : _scene('night.jpeg', Colors.white, _nightAccent, 0.33);
 }

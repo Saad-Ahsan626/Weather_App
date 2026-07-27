@@ -17,12 +17,6 @@ class CityDataCard extends ConsumerWidget {
   final double highTempC;
   final double lowTempC;
 
-  /// Whether this card shows the user's current/home location. The indoor
-  /// estimate is only meaningful for the home city, so it is gated on this.
-  /// It is computed by the parent (which watches the weather state) so the card
-  /// stays a pure function of its inputs.
-  final bool isHomeCity;
-
   /// Primary/secondary ink colors, chosen by the parent to stay legible on the
   /// current weather background (dark ink on bright skies, white on dark ones).
   final Color foreground;
@@ -35,7 +29,6 @@ class CityDataCard extends ConsumerWidget {
     required this.weatherCondition,
     required this.highTempC,
     required this.lowTempC,
-    this.isHomeCity = false,
     this.foreground = AppColors.textWhite,
     this.foregroundMuted = Colors.white70,
   });
@@ -43,6 +36,16 @@ class CityDataCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final indoorTemp = ref.watch(roomTempViewModelProvider)?.indoorTemp;
+    // Show the indoor split only on the exact city the estimate was calculated
+    // for — which follows a recalculation from the settings drawer, so it can
+    // be a saved city and not only home.
+    final estimateCity = ref
+        .read(roomTempViewModelProvider.notifier)
+        .estimateCity;
+    final bool showIndoor =
+        indoorTemp != null &&
+        estimateCity != null &&
+        estimateCity == cityName;
     final unit = ref.watch(tempUnitProvider);
 
     return Padding(
@@ -73,7 +76,7 @@ class CityDataCard extends ConsumerWidget {
             fit: BoxFit.scaleDown,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: (indoorTemp != null && isHomeCity)
+              child: showIndoor
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

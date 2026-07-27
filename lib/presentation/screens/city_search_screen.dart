@@ -101,7 +101,12 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
     setState(() => _isLoading = false);
 
     if (error == null) {
-      ref.read(savedCitiesProvider.notifier).addCity(save);
+      // Await the save so the saved-cities list already contains the new city
+      // when home rebuilds — the home pager then jumps straight to it (its
+      // weather is already the current global state), instead of briefly showing
+      // the previous city in the header.
+      await ref.read(savedCitiesProvider.notifier).addCity(save);
+      if (!mounted) return;
       Navigator.pop(context); // back to home, now showing the picked city
     } else {
       _showError(error.message);

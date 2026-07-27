@@ -75,14 +75,31 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Sits high on the screen so the whole block — city, temperature,
-          // condition and the page dots — stays clear of the house artwork
-          // baked into the scene backgrounds.
-          Positioned(
-            top: MediaQuery.sizeOf(context).height * 0.02,
-            left: 0,
-            right: 0,
-            child: const SafeArea(bottom: false, child: _CityPager()),
+          // The whole block — city, temperature, condition and the page dots —
+          // is bottom-anchored to a per-scene line (scene.contentAnchor) so it
+          // always rests just above that scene's baked-in house: higher in the
+          // sunny/cloudy art, lower in the night/snow art. Bottom-aligned so
+          // larger text grows upward rather than down onto the house, and
+          // animated so it glides into place when swiping to a city with a
+          // different scene.
+          Consumer(
+            builder: (context, ref, _) {
+              final double anchor = ref.watch(
+                homeSceneProvider.select((s) => s.contentAnchor),
+              );
+              // Pin the block's BOTTOM to the anchor line and let it grow upward
+              // (its height isn't constrained), so the readings always rest just
+              // above the house and larger accessibility text can never overflow
+              // or spill onto the artwork.
+              return AnimatedPositioned(
+                duration: AppDurations.medium,
+                curve: Curves.easeOut,
+                left: 0,
+                right: 0,
+                bottom: MediaQuery.sizeOf(context).height * (1 - anchor),
+                child: const _CityPager(),
+              );
+            },
           ),
 
           // °C / °F unit switch, pinned top-right.
@@ -302,11 +319,16 @@ class _CityPagerState extends ConsumerState<_CityPager> {
     // Unchanged since we last reacted — the user is driving the pager, leave it
     // alone (their swipe may still be waiting on that city's weather).
     if (current == _syncedQuery) return;
-    _syncedQuery = current;
     final target = _keys.indexWhere(
       (k) => k.toLowerCase() == current.toLowerCase(),
     );
-    if (target < 0 || target == _index) return;
+    // The current city isn't in the page list yet — e.g. a city just added via
+    // search whose async save to storage hasn't landed. Don't mark it synced,
+    // so the next rebuild (once the saved list includes it) retries and moves
+    // the pager onto it. Marking it here would strand the pager on the old city.
+    if (target < 0) return;
+    _syncedQuery = current;
+    if (target == _index) return;
     setState(() => _index = target);
     if (_controller.hasClients) {
       _controller.animateToPage(
@@ -357,7 +379,6 @@ class _CityPagerState extends ConsumerState<_CityPager> {
         height: _headerHeight(context),
         child: _CityPage(
           cityKey: '',
-          isHome: true,
           useGlobalState: true,
           scene: scene,
         ),
@@ -370,11 +391,39 @@ class _CityPagerState extends ConsumerState<_CityPager> {
     // changes. Guarded to a no-op when already in sync, so it settles.
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncToCurrent());
 
-    // The active page hasn't been adopted yet (it was still loading when the
-    // swipe settled) — take its weather as soon as it arrives.
+    // Keep the global state — which drives the background scene AND the forecast
+    // sheet — in step with the page the pager rests on. Without this, deleting
+    // the displayed city updates the header to a neighbour but leaves the scene
+    // and sheet stuck on the removed city.
     final String activeKey = _keys[_index];
-    if (currentQuery == null ||
-        activeKey.toLowerCase() != currentQuery.toLowerCase()) {
+    final bool activeIsCurrent =
+        currentQuery != null &&
+        activeKey.toLowerCase() == currentQuery.toLowerCase();
+    if (!activeIsCurrent) {
+      final bool currentStillListed =
+          currentQuery != null &&
+          _keys.any((k) => k.toLowerCase() == currentQuery.toLowerCase());
+      // The displayed city was removed, so the pager now rests on a different —
+      // already loaded — city. A bare `ref.listen` wouldn't fire for that
+      // unchanged cached value, so adopt it right away; a swipe onto a
+      // still-loading page falls through to the listener below.
+      if (!currentStillListed) {
+        final cached = ref
+            .read(savedCityWeatherProvider(activeKey))
+            .asData
+            ?.value;
+        if (cached != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              ref
+                  .read(weatherViewModelProvider.notifier)
+                  .showCity(activeKey, cached);
+            }
+          });
+        }
+      }
+      // Adopt the active page's weather as soon as it resolves (covers a swipe
+      // onto a page whose weather was still loading when it settled).
       ref.listen(savedCityWeatherProvider(activeKey), (previous, next) {
         final weather = next.asData?.value;
         if (weather != null && mounted) {
@@ -401,7 +450,6 @@ class _CityPagerState extends ConsumerState<_CityPager> {
                   key.toLowerCase() == currentQuery.toLowerCase();
               return _CityPage(
                 cityKey: key,
-                isHome: homeQuery != null && key == homeQuery,
                 // The city on screen is already loaded in the global state —
                 // read it from there instead of firing a second fetch.
                 useGlobalState: isCurrent,
@@ -437,7 +485,6 @@ class _CityPagerState extends ConsumerState<_CityPager> {
 /// One page of the city pager: the weather header for a single city.
 class _CityPage extends ConsumerWidget {
   final String cityKey;
-  final bool isHome;
 
   /// Read from [weatherViewModelProvider] rather than this city's own provider.
   /// True for the city currently on screen (already loaded) and for the
@@ -448,7 +495,6 @@ class _CityPage extends ConsumerWidget {
 
   const _CityPage({
     required this.cityKey,
-    required this.isHome,
     required this.useGlobalState,
     required this.scene,
   });
@@ -495,7 +541,6 @@ class _CityPage extends ConsumerWidget {
           weatherCondition: weather.weatherCondition,
           highTempC: weather.highTemp,
           lowTempC: weather.lowTemp,
-          isHomeCity: isHome,
           foreground: scene.foreground,
           foregroundMuted: scene.foregroundMuted,
         ),
