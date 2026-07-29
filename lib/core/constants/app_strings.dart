@@ -186,6 +186,7 @@ class AppStrings {
       'An unexpected error occurred. Please try again.';
 
   // Error-state action buttons
+  static const String actionRefresh = 'Refresh';
   static const String actionRetry = 'Try Again';
   static const String actionOpenSettings = 'Open Settings';
   static const String actionOpenLocationSettings = 'Open Location Settings';

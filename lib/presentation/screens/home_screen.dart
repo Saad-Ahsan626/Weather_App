@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
@@ -32,6 +33,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  // Lets the sheet's explicit refresh button drive the same pull-to-refresh
+  // spinner as an actual pull gesture.
+  final GlobalKey<RefreshIndicatorState> _refreshKey = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -170,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             .fetchWeatherForCurrentLocation(),
                                       ),
                                       data: (weather) => RefreshIndicator(
+                                        key: _refreshKey,
                                         color: Colors.white,
                                         backgroundColor:
                                             AppColors.primaryPurple,
@@ -206,21 +212,66 @@ class _HomeScreenState extends State<HomeScreen> {
                                               const AlwaysScrollableScrollPhysics(),
                                           child: Column(
                                             children: [
-                                              // Grab handle — inside the scroll so
-                                              // dragging it drives the sheet.
-                                              Center(
-                                                child: Container(
-                                                  height: 5,
-                                                  width: 50,
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.black
-                                                        .withValues(alpha: 0.3),
-                                                    borderRadius:
-                                                        BorderRadius.circular(10),
-                                                  ),
+                                              // Grab handle (centered) with an
+                                              // explicit refresh button — pulling
+                                              // to refresh fights the sheet drag,
+                                              // so a tap gives a reliable way to
+                                              // reload the current city.
+                                              SizedBox(
+                                                height: 44,
+                                                child: Stack(
+                                                  alignment: Alignment.center,
+                                                  children: [
+                                                    Container(
+                                                      height: 5,
+                                                      width: 50,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.black
+                                                            .withValues(
+                                                              alpha: 0.3,
+                                                            ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                    Align(
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              right: 8,
+                                                            ),
+                                                        child: IconButton(
+                                                          tooltip: AppStrings
+                                                              .actionRefresh,
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          icon: Icon(
+                                                            Icons.refresh_rounded,
+                                                            size: 22,
+                                                            color: Colors.white
+                                                                .withValues(
+                                                                  alpha: 0.85,
+                                                                ),
+                                                          ),
+                                                          onPressed: () {
+                                                            HapticFeedback
+                                                                .selectionClick();
+                                                            _refreshKey
+                                                                .currentState
+                                                                ?.show();
+                                                          },
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
-                                              const SizedBox(height: 20),
+                                              const SizedBox(height: 8),
                                               ForecastSection(
                                                 weather: weather,
                                                 unit: unit,
@@ -347,6 +398,7 @@ class _CityPagerState extends ConsumerState<_CityPager> {
   }
 
   void _onPageChanged(int index) {
+    HapticFeedback.selectionClick();
     setState(() => _index = index);
     if (index >= _keys.length) return;
     final key = _keys[index];
