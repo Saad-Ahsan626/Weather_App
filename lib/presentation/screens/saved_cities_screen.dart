@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
@@ -147,6 +148,26 @@ class _SavedCityCard extends ConsumerWidget {
     final weatherAsync = ref.watch(savedCityWeatherProvider(city));
     final unit = ref.watch(tempUnitProvider);
 
+    // Deleting a saved city is destructive and easy to trigger by accident, so
+    // it confirms with a haptic + an "Undo" SnackBar that restores the city to
+    // its original slot. Shared between the swipe and the screen-reader action.
+    void handleRemove() {
+      final notifier = ref.read(savedCitiesProvider.notifier);
+      notifier.removeCity(city);
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.savedCityRemoved(city)),
+          duration: const Duration(seconds: 4),
+          action: SnackBarAction(
+            label: AppStrings.undoAction,
+            onPressed: () => notifier.insertCity(city, index),
+          ),
+        ),
+      );
+    }
+
     return Dismissible(
       key: ValueKey('dismiss-$city'),
       direction: DismissDirection.endToStart,
@@ -159,15 +180,16 @@ class _SavedCityCard extends ConsumerWidget {
         ),
         child: const Icon(Icons.delete, color: Colors.white),
       ),
-      onDismissed: (_) =>
-          ref.read(savedCitiesProvider.notifier).removeCity(city),
+      onDismissed: (_) {
+        HapticFeedback.mediumImpact();
+        handleRemove();
+      },
       child: Semantics(
         button: true,
         label: 'Open $city',
         // Swipe-to-delete isn't reachable by a screen reader; expose it as a
-        // semantic action too.
-        onDismiss: () =>
-            ref.read(savedCitiesProvider.notifier).removeCity(city),
+        // semantic action too (which also offers the same Undo).
+        onDismiss: handleRemove,
         // Long-press anywhere on the card to reorder; a tap opens, a swipe
         // deletes — so there's no visible drag handle cluttering the design.
         child: ReorderableDelayedDragStartListener(

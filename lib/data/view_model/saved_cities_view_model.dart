@@ -34,6 +34,19 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
     });
   }
 
+  /// Re-adds [city] at [index], used to undo a swipe-to-delete so the restored
+  /// city lands back in its original slot rather than at the end of the list.
+  Future<void> insertCity(String city, int index) {
+    return _enqueue(() async {
+      final formatted = city.trim();
+      if (formatted.isEmpty) return;
+      if (state.any((c) => c.toLowerCase() == formatted.toLowerCase())) return;
+      final next = [...state];
+      next.insert(index.clamp(0, next.length), formatted);
+      await _persist(next);
+    });
+  }
+
   Future<void> removeCity(String city) {
     return _enqueue(() async {
       final next = state

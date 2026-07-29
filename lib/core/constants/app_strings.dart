@@ -79,6 +79,8 @@ class AppStrings {
   static const String noSavedCities =
       'No saved cities yet.\nTap + on the home screen to add one.';
   static const String savedCityLoadFailed = 'Couldn\'t load. Tap to retry.';
+  static const String undoAction = 'Undo';
+  static String savedCityRemoved(String city) => 'Removed $city';
 
   // Search screen
   static const String searchTitle = 'Weather';
