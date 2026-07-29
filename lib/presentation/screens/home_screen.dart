@@ -572,7 +572,16 @@ class _CityPage extends ConsumerWidget {
         // number visible rather than blanking the header.
         if (useGlobalState) {
           final estimate = ref.watch(roomTempViewModelProvider);
-          if (estimate == null) return const SizedBox.shrink();
+          if (estimate == null) {
+            // No weather and no indoor estimate: show a calm placeholder rather
+            // than blank space. The full error + retry lives in the sheet below.
+            return Center(
+              child: _UnavailableHeader(
+                foreground: scene.foreground,
+                foregroundMuted: scene.foregroundMuted,
+              ),
+            );
+          }
           return _IndoorEstimateHeader(
             indoorC: estimate.indoorTemp,
             unit: ref.watch(tempUnitProvider),
@@ -650,6 +659,54 @@ class _IndoorEstimateHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Calm placeholder shown in the header when the weather fetch failed and there
+/// is no indoor estimate to fall back on. The actionable error + retry live in
+/// the forecast sheet below; this just keeps the header from going blank.
+class _UnavailableHeader extends StatelessWidget {
+  final Color foreground;
+  final Color foregroundMuted;
+
+  const _UnavailableHeader({
+    required this.foreground,
+    required this.foregroundMuted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.cloud_off_rounded,
+          size: 40,
+          color: foregroundMuted,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          '—°',
+          style: TextStyle(
+            color: foreground,
+            fontSize: 56,
+            fontWeight: FontWeight.w300,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          AppStrings.weatherUnavailable,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: foregroundMuted,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ],
     );
   }
 }

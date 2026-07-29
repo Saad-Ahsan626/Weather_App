@@ -64,6 +64,7 @@ class AppStrings {
   static const String indoorLabel = 'INDOOR';
   static const String indoorEstimateLabel = 'ESTIMATED INDOOR';
   static const String genericError = 'Oops! Something went wrong.';
+  static const String weatherUnavailable = 'Weather unavailable';
   static const String retry = 'Retry';
 
   // Add-city sheet
