@@ -14,6 +14,14 @@ double sunProgress(String sunrise, String sunset) {
   return ((nowMin - rise) / (set - rise)).clamp(0.0, 1.0);
 }
 
+/// The 8-point compass label for a meteorological wind direction in degrees
+/// (0 = N, 90 = E). Used for the wind card's screen-reader value.
+String cardinalFromDegrees(int deg) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  final normalized = ((deg % 360) + 360) % 360;
+  return dirs[(normalized / 45).round() % 8];
+}
+
 int? _parseMinutes(String time) {
   final parts = time.trim().split(' ');
   if (parts.length != 2) return null;
@@ -42,11 +50,23 @@ class WindCompass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: CustomPaint(
-          painter: _WindCompassPainter(degree: degree, speedLabel: speedLabel),
+    // The dial is painted on a raw canvas, so expose the speed + direction to
+    // screen readers (which can't read a CustomPaint) as a single spoken value.
+    return Semantics(
+      container: true,
+      label: 'Wind',
+      value:
+          '${speedLabel.replaceAll('\n', ' ')}, '
+          'direction ${cardinalFromDegrees(degree)}',
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: CustomPaint(
+            painter: _WindCompassPainter(
+              degree: degree,
+              speedLabel: speedLabel,
+            ),
+          ),
         ),
       ),
     );
@@ -170,10 +190,17 @@ class PressureGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: CustomPaint(painter: _PressureGaugePainter(pressure: pressure)),
+    return Semantics(
+      container: true,
+      label: 'Barometric pressure',
+      value: '$pressure hectopascals',
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: CustomPaint(
+            painter: _PressureGaugePainter(pressure: pressure),
+          ),
+        ),
       ),
     );
   }
@@ -248,9 +275,15 @@ class SunriseArc extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _SunriseArcPainter(progress: progress.clamp(0.0, 1.0)),
-      size: const Size(double.infinity, 44),
+    final double clamped = progress.clamp(0.0, 1.0);
+    return Semantics(
+      container: true,
+      label: 'Sun path',
+      value: '${(clamped * 100).round()} percent of daylight elapsed',
+      child: CustomPaint(
+        painter: _SunriseArcPainter(progress: clamped),
+        size: const Size(double.infinity, 44),
+      ),
     );
   }
 }

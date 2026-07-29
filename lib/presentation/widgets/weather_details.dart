@@ -114,7 +114,10 @@ class WeatherDetails extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    _ProgressBar(progress: airQualityProgress),
+                    _ProgressBar(
+                      progress: airQualityProgress,
+                      semanticLabel: 'Air quality level',
+                    ),
                     const Spacer(),
                   ],
                 ),
@@ -152,7 +155,10 @@ class WeatherDetails extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      _ProgressBar(progress: uvProgress),
+                      _ProgressBar(
+                        progress: uvProgress,
+                        semanticLabel: 'UV level',
+                      ),
                       const Spacer(),
                     ],
                   ),
@@ -262,14 +268,22 @@ class WeatherDetails extends StatelessWidget {
 class _ProgressBar extends StatelessWidget {
   final double progress;
 
-  const _ProgressBar({required this.progress});
+  /// Spoken description for screen readers — the bar is a purely visual meter,
+  /// so it exposes the level as a percentage (the raw value is shown as text
+  /// above it).
+  final String? semanticLabel;
+
+  const _ProgressBar({required this.progress, this.semanticLabel});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 10,
-      width: double.infinity,
-      child: LayoutBuilder(
+    return Semantics(
+      label: semanticLabel,
+      value: '${(progress.clamp(0.0, 1.0) * 100).round()} percent',
+      child: SizedBox(
+        height: 10,
+        width: double.infinity,
+        child: LayoutBuilder(
         builder: (context, constraints) {
           const dotSize = 8.0;
           final maxLeft = constraints.maxWidth - dotSize;
@@ -315,6 +329,7 @@ class _ProgressBar extends StatelessWidget {
             ],
           );
         },
+        ),
       ),
     );
   }
