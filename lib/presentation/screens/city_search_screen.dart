@@ -134,6 +134,8 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
               'assets/images/background.png',
               fit: BoxFit.cover,
               cacheWidth: backgroundCacheWidth(context),
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.backgroundDark),
             ),
           ),
           SafeArea(
