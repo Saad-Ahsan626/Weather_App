@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/utils/temperature.dart';
@@ -137,12 +138,15 @@ class _ToggleLabel extends StatelessWidget {
       selected: selected,
       label: text,
       child: GestureDetector(
-        onTap: onTap,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
         // Opaque + vertical padding so the tab has a comfortable (>=44px) hit
         // area rather than just the text glyphs.
         behavior: HitTestBehavior.opaque,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 13),
           // scaleDown keeps the full label but shrinks it to fit its (Flexible)
           // slot rather than overflowing.
           child: FittedBox(

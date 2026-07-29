@@ -557,15 +557,20 @@ class _ChoiceChip extends StatelessWidget {
       selected: selected,
       label: label,
       child: GestureDetector(
-        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
         child: AnimatedContainer(
           duration: AppDurations.fast,
           curve: Curves.easeInOut,
-          constraints: BoxConstraints(maxWidth: maxWidth),
+          constraints: BoxConstraints(maxWidth: maxWidth, minHeight: 44),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: selected
                 ? const LinearGradient(

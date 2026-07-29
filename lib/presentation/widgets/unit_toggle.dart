@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
@@ -33,24 +34,35 @@ class UnitToggle extends ConsumerWidget {
   Widget _segment(WidgetRef ref, TempUnit current, TempUnit unit) {
     final selected = current == unit;
     return GestureDetector(
-      onTap: () => ref.read(tempUnitProvider.notifier).setUnit(unit),
-      child: AnimatedContainer(
-        duration: AppDurations.fast,
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primaryPurple : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-        ),
-        child: Text(
-          unit.label,
-          style: TextStyle(
-            color: selected ? Colors.white : Colors.white70,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 13,
+      // Opaque so the whole (min 44px) hit box is tappable, not just the pill.
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        ref.read(tempUnitProvider.notifier).setUnit(unit);
+      },
+      // Keep the pill its compact visual size but give it a ≥44px tap target.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Center(
+          child: AnimatedContainer(
+            duration: AppDurations.fast,
+            curve: Curves.easeInOut,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primaryPurple : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+            ),
+            child: Text(
+              unit.label,
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.white70,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                fontSize: 13,
+              ),
+            ),
           ),
         ),
       ),
