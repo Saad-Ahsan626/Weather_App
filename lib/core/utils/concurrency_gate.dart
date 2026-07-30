@@ -15,16 +15,26 @@ class ConcurrencyGate {
 
   Future<T> run<T>(Future<T> Function() task) async {
     if (_active >= maxConcurrent) {
+      // No free slot: queue and wait to be handed one by a finishing task.
       final completer = Completer<void>();
       _waiting.add(completer);
       await completer.future;
+      // We were woken by a hand-off, which kept the slot count as-is on our
+      // behalf — so we already own a slot and must NOT increment again.
+    } else {
+      _active++;
     }
-    _active++;
     try {
       return await task();
     } finally {
-      _active--;
-      if (_waiting.isNotEmpty) _waiting.removeAt(0).complete();
+      if (_waiting.isNotEmpty) {
+        // Hand our slot straight to the next waiter without decrementing, so the
+        // count never dips between our completion and their start — otherwise a
+        // synchronous run() could slip in and push past maxConcurrent.
+        _waiting.removeAt(0).complete();
+      } else {
+        _active--;
+      }
     }
   }
 }

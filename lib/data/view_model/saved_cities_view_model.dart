@@ -21,8 +21,15 @@ class SavedCitiesViewModel extends Notifier<List<String>> {
   }
 
   Future<void> _loadCities() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = prefs.getStringList(_key) ?? [];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      state = prefs.getStringList(_key) ?? [];
+    } catch (_) {
+      // A storage hiccup mustn't leave [_initialLoad] rejected — every mutation
+      // awaits it (see [_enqueue]), so a rejection would wedge all future
+      // add/remove/reorder for the session. Start empty instead.
+      state = [];
+    }
   }
 
   Future<void> addCity(String city) {
