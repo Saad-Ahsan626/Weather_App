@@ -59,20 +59,21 @@ dev_dependencies:
 
 # Launcher icon generation: `dart run flutter_launcher_icons`.
 #
-# Android gets a true adaptive icon — the art alone on a transparent foreground
-# (kept inside the 66% safe zone so the sun rays and raindrops are never clipped
-# by the launcher's mask) over a purple gradient background matching the logo.
-# iOS gets a fully opaque square (iOS icons may not contain alpha), and older
-# Android falls back to the rounded-square logo.
+# Default launcher icon = assets/logo/4.png. Android gets both a legacy icon and
+# an adaptive icon (the artwork as the foreground over a solid dark-navy that
+# matches the art's own background, so the masked corners blend seamlessly);
+# iOS gets a fully opaque square (iOS icons may not contain alpha).
+# The in-app "App Icon" switcher (Settings) can swap to assets/logo/1–3.png via
+# Android activity-aliases; those alternates are generated as ic_launcher_1/2/3
+# from `dart run flutter_launcher_icons -f flutter_launcher_icons-<n>.yaml`.
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
   min_sdk_android: 21
-  image_path_android: "assets/logo/logo_icon.png"
-  image_path_ios: "assets/logo/logo_ios.png"
+  image_path: "assets/logo/4.png"
   remove_alpha_ios: true
-  adaptive_icon_foreground: "assets/logo/logo_adaptive_fg.png"
-  adaptive_icon_background: "assets/logo/logo_adaptive_bg.png"
+  adaptive_icon_background: "#232842"
+  adaptive_icon_foreground: "assets/logo/4.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -93,6 +94,7 @@ flutter:
     - assets/onboarding/
     - assets/home_screen/
     - assets/room_temperature/
+    - assets/logo/
     - .env
 
   # Inter is bundled (a variable font — Flutter maps TextStyle.fontWeight onto

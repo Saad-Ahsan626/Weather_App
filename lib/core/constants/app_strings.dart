@@ -141,6 +141,20 @@ class AppStrings {
   static const String drawerShareAppSubtitle = 'Tell a friend about Room Temp';
   static const String drawerAbout = 'About';
   static const String drawerAboutSubtitle = 'Version, credits and info';
+  static const String drawerAppIcon = 'App Icon';
+  static const String drawerAppIconSubtitle = 'Change the home-screen icon';
+
+  // App-icon picker
+  static const String appIconSheetTitle = 'Choose App Icon';
+  static const String appIconSheetSubtitle =
+      'Pick the icon shown on your home screen.';
+  static const String appIconDefaultBadge = 'Default';
+  static const String appIconConfirmTitle = 'Change app icon?';
+  static const String appIconConfirmMessage =
+      'Room Temp will briefly close and reopen so the app icon can update.';
+  static const String appIconActionChange = 'Change';
+  static const String appIconApplied = 'App icon updated.';
+  static const String appIconFailed = 'Couldn\'t change the app icon.';
   static const String appVersion = 'Version 1.0.0';
 
   static const String shareAppMessage =
@@ -189,6 +203,7 @@ class AppStrings {
   // Error-state action buttons
   static const String actionRefresh = 'Refresh';
   static const String actionRetry = 'Try Again';
+  static const String actionCancel = 'Cancel';
   static const String actionOpenSettings = 'Open Settings';
   static const String actionOpenLocationSettings = 'Open Location Settings';
 }

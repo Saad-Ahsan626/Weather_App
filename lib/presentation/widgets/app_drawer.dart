@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
+import 'package:weather_app/core/utils/launcher_icon_service.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
@@ -15,6 +16,7 @@ import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
+import 'package:weather_app/presentation/widgets/app_icon_picker.dart';
 
 /// Left settings sidebar: a frosted-glass panel, tinted to the current weather
 /// scene, with a branded header, grouped setting rows and a version footer.
@@ -81,6 +83,24 @@ class AppDrawer extends ConsumerWidget {
                       children: [
                         const _SectionLabel(AppStrings.drawerSectionPreferences),
                         const _UnitRow(),
+                        // Runtime launcher-icon switch — Android only (uses
+                        // manifest activity-aliases toggled over a MethodChannel).
+                        if (const LauncherIconService().isSupported)
+                          _DrawerTile(
+                            icon: Icons.apps_rounded,
+                            title: AppStrings.drawerAppIcon,
+                            subtitle: AppStrings.drawerAppIconSubtitle,
+                            onTap: () {
+                              // Close the drawer, then present the picker from the
+                              // root navigator so it isn't torn down with the drawer.
+                              final rootContext = Navigator.of(
+                                context,
+                                rootNavigator: true,
+                              ).context;
+                              Navigator.pop(context);
+                              showAppIconPicker(rootContext);
+                            },
+                          ),
                         const SizedBox(height: AppSpacing.lg),
                         const _SectionLabel(AppStrings.drawerSectionGeneral),
                         _DrawerTile(
