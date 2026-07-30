@@ -62,21 +62,29 @@ class _AppIconPickerSheetState extends State<_AppIconPickerSheet> {
     final confirmed = await _confirm();
     if (confirmed != true || !mounted) return;
 
-    // Capture the app-level messenger before popping, so the (best-effort)
-    // feedback survives this sheet closing — though on success the OS usually
-    // relaunches the app before it can be seen.
-    final messenger = ScaffoldMessenger.of(context);
     final ok = await _service.set(icon);
     if (!mounted) return;
-    Navigator.of(context).pop();
-    messenger.clearSnackBars();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(ok ? AppStrings.appIconApplied : AppStrings.appIconFailed),
-        backgroundColor: ok ? null : Colors.redAccent,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+
+    if (!ok) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(AppStrings.appIconFailed),
+            backgroundColor: Colors.redAccent,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      return;
+    }
+
+    // The alias is switched. Close the app so the launcher reliably repaints
+    // with the new icon — some launchers only pick up the change once the
+    // process ends — which also matches the confirm dialog's "briefly close
+    // and reopen". A short delay lets the component change settle first.
+    await Future.delayed(const Duration(milliseconds: 350));
+    await SystemNavigator.pop();
   }
 
   Future<bool?> _confirm() {
@@ -175,13 +183,19 @@ class _AppIconPickerSheetState extends State<_AppIconPickerSheet> {
                 ),
               )
             else
-              GridView.count(
-                crossAxisCount: 2,
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: AppSpacing.lg,
-                crossAxisSpacing: AppSpacing.lg,
-                childAspectRatio: 2.4,
+                // Fixed cell HEIGHT (not an aspect ratio) so the 52px preview +
+                // padding always fits, on any screen width and text scale — an
+                // aspect ratio makes cells too short on narrow phones.
+                gridDelegate:
+                    const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: AppSpacing.lg,
+                      crossAxisSpacing: AppSpacing.lg,
+                      mainAxisExtent: 78,
+                    ),
                 children: [
                   for (final icon in _icons)
                     _IconChoice(

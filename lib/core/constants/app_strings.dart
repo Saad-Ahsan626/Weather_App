@@ -153,7 +153,6 @@ class AppStrings {
   static const String appIconConfirmMessage =
       'Room Temp will briefly close and reopen so the app icon can update.';
   static const String appIconActionChange = 'Change';
-  static const String appIconApplied = 'App icon updated.';
   static const String appIconFailed = 'Couldn\'t change the app icon.';
   static const String appVersion = 'Version 1.0.0';
 
