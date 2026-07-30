@@ -634,9 +634,11 @@ class _IndoorEstimateHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 200,
+    // Sized to its content (not a fixed 200px, which overflowed the pager's
+    // header slot) and centred within whatever height the slot provides.
+    return Center(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
