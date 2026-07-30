@@ -1,4 +1,4 @@
-package com.example.weather_app
+package com.codrax.roomtemp
 
 import android.content.ComponentName
 import android.content.pm.PackageManager

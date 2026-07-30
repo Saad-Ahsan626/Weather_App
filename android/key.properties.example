@@ -1,0 +1,14 @@
+# Android release signing — copy this file to `android/key.properties` and fill
+# in your real values. `key.properties` is gitignored and must NEVER be committed.
+#
+# 1. Generate a keystore (once), keeping the .jks OUTSIDE the repo:
+#      keytool -genkey -v -keystore ~/roomtemp-release.jks \
+#        -keyalg RSA -keysize 2048 -validity 10000 -alias roomtemp
+# 2. Copy this file to android/key.properties and set the values below.
+# 3. `flutter build appbundle --release` will then be signed with your key;
+#    without this file the release build falls back to the debug keys.
+
+storeFile=/absolute/path/to/roomtemp-release.jks
+storePassword=your_keystore_password
+keyAlias=roomtemp
+keyPassword=your_key_password
