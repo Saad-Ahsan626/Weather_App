@@ -65,16 +65,20 @@ the location you're viewing.
   held stable so it can't "drift" to a neighbouring place name as GPS jitters.
 - **City search** — look up any city; input is validated and accent‑tolerant
   (e.g. "Washington, D.C.", "San Cristóbal").
-- **Saved cities** — add, switch between, and swipe‑to‑delete favourites;
-  persisted across launches.
+- **Map picker** — an alternative to typing: pan a map to drop a pin and add that
+  place, with Mapbox forward/reverse geocoding to name it.
+- **Saved cities** — add, switch between, and swipe‑to‑delete (with undo)
+  favourites; persisted across launches.
 - **Instant home return** — a cached home snapshot shows immediately while a fresh
   copy loads quietly in the background.
 
 ### 🎨 Experience & UI
 
-- **Weather‑reactive scenes** — five scene kinds (clear‑day, night, rain, snow,
-  fog) each with a full‑screen illustration and legibility‑matched text/card
-  colors, chosen from the condition + day/night.
+- **Weather‑reactive scenes** — scene kinds (clear‑day, night, rain, snow, fog,
+  smoke/haze, and a day/night cloudy variant) each with a full‑screen
+  illustration and legibility‑matched text/card colors, chosen from the
+  condition + day/night.
+- **Switchable app icon** (Android) — pick from four launcher icons in Settings.
 - **Day / night awareness** — uses the API's `is_day` for the *viewed* location,
   not just the device clock.
 - **Animated splash** — full‑screen day or night scene with an animated wordmark.
@@ -137,10 +141,13 @@ All temperatures are handled in Celsius internally and converted for display.
 - **[flutter_riverpod](https://pub.dev/packages/flutter_riverpod)** 3.x — state management
 - **[http](https://pub.dev/packages/http)** — WeatherAPI.com client
 - **[geolocator](https://pub.dev/packages/geolocator)** — GPS
+- **[flutter_map](https://pub.dev/packages/flutter_map)** + **[latlong2](https://pub.dev/packages/latlong2)** — the map location picker
 - **[shared_preferences](https://pub.dev/packages/shared_preferences)** — persistence (saved cities, unit, onboarding flag, home anchor)
-- **[flutter_dotenv](https://pub.dev/packages/flutter_dotenv)** — API key loading
-- **[google_fonts](https://pub.dev/packages/google_fonts)** — Inter typeface
+- **[flutter_dotenv](https://pub.dev/packages/flutter_dotenv)** — API key loading (WeatherAPI + Mapbox geocoding)
 - **[sleek_circular_slider](https://pub.dev/packages/sleek_circular_slider)** — thermostat dial
+- **[share_plus](https://pub.dev/packages/share_plus)** / **[in_app_review](https://pub.dev/packages/in_app_review)** — share + rate actions
+- **[flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons)** (dev) — app-icon generation
+- **Inter** typeface — bundled locally as `assets/fonts/Inter.ttf` (no runtime font fetch)
 
 ---
 
