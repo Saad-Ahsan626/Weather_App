@@ -49,7 +49,8 @@ class HomeScene {
 
 const String _dir = 'assets/home_screen';
 
-// Deep navy for the light skies (sunny / foggy) where white text would wash out.
+// Deep navy for the light skies (sunny / foggy / smoky) where white text would
+// wash out.
 const Color _darkInk = Color(0xFF20224A);
 
 // Per-weather accent hues — mid-dark, so white text on the sheet/cards stays
@@ -58,6 +59,7 @@ const Color _sunnyAccent = Color(0xFF6A54B8); // warm purple
 const Color _rainAccent = Color(0xFF33496F); // storm blue
 const Color _snowAccent = Color(0xFF3E5680); // cool steel blue
 const Color _fogAccent = Color(0xFF474D63); // slate
+const Color _smokeAccent = Color(0xFF4E4A63); // hazy purple-grey (echoes the house)
 const Color _nightAccent = Color(0xFF3E2E7E); // deep purple
 const Color _cloudyDayAccent = Color(0xFF4F5B82); // overcast slate blue
 const Color _cloudyNightAccent = Color(0xFF313A63); // deep overcast blue
@@ -81,10 +83,11 @@ HomeScene _scene(
 /// Resolves the home scene for a WeatherAPI condition string and day/night flag.
 ///
 /// Rain uses the rainy scene; cloud cover ("Partly cloudy", "Cloudy",
-/// "Overcast") uses the cloudy scene with a day or night variant; fog/mist/haze
-/// use the foggy scene; and clear/sunny skies use the bright day (or night)
-/// scene. Matching is keyword-based so the many API variants ("Light rain
-/// shower", "Patchy light drizzle", "Blowing snow", "Mist"…) all land right.
+/// "Overcast") uses the cloudy scene with a day or night variant; smoke/haze/
+/// smog/dust use the smoky scene; fog/mist use the foggy scene; and clear/sunny
+/// skies use the bright day (or night) scene. Matching is keyword-based so the
+/// many API variants ("Light rain shower", "Patchy light drizzle", "Blowing
+/// snow", "Mist"…) all land right.
 HomeScene homeSceneFor(String condition, bool isDay) {
   switch (weatherSceneKind(condition, isDay)) {
     case WeatherSceneKind.snow:
@@ -93,6 +96,10 @@ HomeScene homeSceneFor(String condition, bool isDay) {
       return _scene('rainy.jpeg', Colors.white, _rainAccent, 0.32);
     case WeatherSceneKind.fog:
       return _scene('foggy.jpeg', _darkInk, _fogAccent, 0.35);
+    case WeatherSceneKind.smoke:
+      // Bright hazy sky like fog, so dark ink; the house sits mid-frame with a
+      // clear grey sky above, so the readings anchor just above its roof.
+      return _scene('smoky.png', _darkInk, _smokeAccent, 0.31);
     case WeatherSceneKind.cloudy:
       // Bright overcast sky by day (dark ink), dark cloudy night (white ink).
       return isDay

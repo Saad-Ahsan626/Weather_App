@@ -33,10 +33,19 @@ void main() {
       }
     });
 
-    test('fog/mist/haze → foggy scene with dark ink', () {
+    test('fog/mist → foggy scene with dark ink', () {
       for (final c in ['Fog', 'Mist', 'Freezing fog']) {
         final s = homeSceneFor(c, true);
         expect(s.background, contains('foggy'), reason: c);
+        expect(s.foreground, const Color(0xFF20224A), reason: c);
+      }
+    });
+
+    test('smoke/haze/smog/dust → smoky scene with dark ink (not foggy)', () {
+      for (final c in ['Haze', 'Smoke', 'Smog', 'Blowing dust']) {
+        final s = homeSceneFor(c, true);
+        expect(s.background, contains('smoky'), reason: c);
+        expect(s.background, isNot(contains('foggy')), reason: c);
         expect(s.foreground, const Color(0xFF20224A), reason: c);
       }
     });
