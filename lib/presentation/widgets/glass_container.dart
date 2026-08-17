@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 

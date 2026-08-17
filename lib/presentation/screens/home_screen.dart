@@ -12,7 +12,6 @@ import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
-import 'package:weather_app/presentation/widgets/app_drawer.dart';
 import 'package:weather_app/presentation/widgets/city_data_card.dart';
 import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
@@ -40,10 +39,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppDrawer(),
-      // The settings button opens the drawer; disable the edge-swipe so it can't
-      // fight the header's swipe-between-cities gesture.
-      drawerEnableOpenDragGesture: false,
       body: Stack(
         children: [
           // Full-scene background chosen from the current weather — of the home
@@ -323,6 +318,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               );
             },
+          ),
+          
+          // Settings button at the top right
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.settings_outlined,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                  onPressed: () => Navigator.pushNamed(context, '/settings_screen'),
+                ),
+              ),
+            ),
           ),
         ],
       ),

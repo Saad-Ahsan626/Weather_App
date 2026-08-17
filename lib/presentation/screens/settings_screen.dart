@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,153 +8,125 @@ import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/launcher_icon_service.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
+import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
-import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
 import 'package:weather_app/presentation/widgets/app_icon_picker.dart';
 
-/// Left settings sidebar: a frosted-glass panel, tinted to the current weather
-/// scene, with a branded header, grouped setting rows and a version footer.
-///
-/// The rows below are placeholders that show the design language (section
-/// labels, glass leading icons, trailing controls); real options slot into the
-/// same sections.
-class AppDrawer extends ConsumerWidget {
-  const AppDrawer({super.key});
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scene = ref.watch(homeSceneProvider);
-    final double width = (MediaQuery.sizeOf(context).width * 0.82).clamp(
-      0.0,
-      340.0,
-    );
-
-    // A dark base with a hint of the current scene's accent, so the sidebar
-    // stays cohesive with the rest of the app while keeping white text legible.
     final Color tintedTop = Color.alphaBlend(
       scene.cardColor.withValues(alpha: 0.4),
       AppColors.secondaryPurple,
     );
 
-    return Drawer(
+    return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
-      elevation: 0,
-      width: width,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.horizontal(right: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  tintedTop.withValues(alpha: 0.95),
-                  AppColors.backgroundDark.withValues(alpha: 0.97),
-                ],
-              ),
-              border: Border(
-                right: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-              ),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text('Settings', style: TextStyle(color: Colors.white)),
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/background.png',
+              fit: BoxFit.cover,
+              cacheWidth: backgroundCacheWidth(context),
+              errorBuilder: (context, error, stackTrace) =>
+                  const ColoredBox(color: AppColors.backgroundDark),
             ),
-            child: SafeArea(
-              child: Column(
-                children: [
-                  const _DrawerHeader(),
-                  Divider(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    height: 1,
-                    indent: AppSpacing.xl,
-                    endIndent: AppSpacing.xl,
-                  ),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.only(
-                        top: AppSpacing.md,
-                        bottom: AppSpacing.sm,
-                      ),
-                      children: [
-                        const _SectionLabel(AppStrings.drawerSectionPreferences),
-                        const _UnitRow(),
-                        // Runtime launcher-icon switch — Android only (uses
-                        // manifest activity-aliases toggled over a MethodChannel).
-                        if (const LauncherIconService().isSupported)
-                          _DrawerTile(
-                            icon: Icons.apps_rounded,
-                            title: AppStrings.drawerAppIcon,
-                            subtitle: AppStrings.drawerAppIconSubtitle,
-                            onTap: () {
-                              // Close the drawer, then present the picker from the
-                              // root navigator so it isn't torn down with the drawer.
-                              final rootContext = Navigator.of(
-                                context,
-                                rootNavigator: true,
-                              ).context;
-                              Navigator.pop(context);
-                              showAppIconPicker(rootContext);
-                            },
-                          ),
-                        const SizedBox(height: AppSpacing.lg),
-                        const _SectionLabel(AppStrings.drawerSectionGeneral),
-                        _DrawerTile(
-                          icon: Icons.calculate_rounded,
-                          title: AppStrings.drawerRecalculate,
-                          subtitle: AppStrings.drawerRecalculateSubtitle,
-                          onTap: () => _recalculate(context, ref),
-                        ),
-                        _DrawerTile(
-                          icon: Icons.location_city_rounded,
-                          title: AppStrings.savedCitiesTitle,
-                          onTap: () {
-                            Navigator.pop(context); // close the drawer first
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SavedCitiesScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        _DrawerTile(
-                          icon: Icons.star_rounded,
-                          title: AppStrings.drawerRateApp,
-                          subtitle: AppStrings.drawerRateAppSubtitle,
-                          onTap: _rateApp,
-                        ),
-                        _DrawerTile(
-                          icon: Icons.share_rounded,
-                          title: AppStrings.drawerShareApp,
-                          subtitle: AppStrings.drawerShareAppSubtitle,
-                          onTap: _shareApp,
-                        ),
-                        _DrawerTile(
-                          icon: Icons.info_outline_rounded,
-                          title: AppStrings.drawerAbout,
-                          subtitle: AppStrings.drawerAboutSubtitle,
-                          onTap: () => _showAbout(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const _DrawerFooter(),
-                ],
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    tintedTop.withValues(alpha: 0.85),
+                    AppColors.backgroundDark.withValues(alpha: 0.95),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
+          SafeArea(
+            child: Column(
+              children: [
+                const _SettingsHeader(),
+                Divider(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  height: 1,
+                  indent: AppSpacing.xl,
+                  endIndent: AppSpacing.xl,
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.sm,
+                    ),
+                    children: [
+                      const _SectionLabel(AppStrings.drawerSectionPreferences),
+                      const _UnitRow(),
+                      if (const LauncherIconService().isSupported)
+                        _SettingsTile(
+                          icon: Icons.apps_rounded,
+                          title: AppStrings.drawerAppIcon,
+                          subtitle: AppStrings.drawerAppIconSubtitle,
+                          onTap: () {
+                            showAppIconPicker(context);
+                          },
+                        ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const _SectionLabel(AppStrings.drawerSectionGeneral),
+                      _SettingsTile(
+                        icon: Icons.calculate_rounded,
+                        title: AppStrings.drawerRecalculate,
+                        subtitle: AppStrings.drawerRecalculateSubtitle,
+                        onTap: () => _recalculate(context, ref),
+                      ),
+                      _SettingsTile(
+                        icon: Icons.star_rounded,
+                        title: AppStrings.drawerRateApp,
+                        subtitle: AppStrings.drawerRateAppSubtitle,
+                        onTap: _rateApp,
+                      ),
+                      _SettingsTile(
+                        icon: Icons.share_rounded,
+                        title: AppStrings.drawerShareApp,
+                        subtitle: AppStrings.drawerShareAppSubtitle,
+                        onTap: _shareApp,
+                      ),
+                      _SettingsTile(
+                        icon: Icons.info_outline_rounded,
+                        title: AppStrings.drawerAbout,
+                        subtitle: AppStrings.drawerAboutSubtitle,
+                        onTap: () => _showAbout(context),
+                      ),
+                    ],
+                  ),
+                ),
+                const _SettingsFooter(),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Reopens the room-temperature calculator for the city currently on screen,
-  /// using its live outdoor conditions. The resulting estimate is tagged with
-  /// that city so it shows on the same card back on home. Returns to the
-  /// existing home screen (which is still underneath) rather than replacing it.
   void _recalculate(BuildContext context, WidgetRef ref) {
     final weather = ref.read(weatherViewModelProvider).asData?.value;
     if (weather == null) {
@@ -169,7 +139,6 @@ class AppDrawer extends ConsumerWidget {
       );
       return;
     }
-    Navigator.pop(context); // close the drawer first
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -188,8 +157,6 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  /// Asks for an in-app rating; falls back to opening the store listing. Both
-  /// are no-ops until the app is published, so failures are swallowed.
   Future<void> _rateApp() async {
     final review = InAppReview.instance;
     try {
@@ -198,9 +165,7 @@ class AppDrawer extends ConsumerWidget {
       } else {
         await review.openStoreListing();
       }
-    } catch (_) {
-      // Store not reachable (e.g. not yet published) — nothing to surface.
-    }
+    } catch (_) {}
   }
 
   Future<void> _shareApp() {
@@ -223,16 +188,15 @@ class AppDrawer extends ConsumerWidget {
   }
 }
 
-/// Branded header: a glass avatar, the wordmark and the tagline.
-class _DrawerHeader extends StatelessWidget {
-  const _DrawerHeader();
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
-        AppSpacing.xl,
+        AppSpacing.md,
         AppSpacing.xl,
         AppSpacing.lg,
       ),
@@ -300,7 +264,6 @@ class _DrawerHeader extends StatelessWidget {
   }
 }
 
-/// Small uppercase group label above a set of rows.
 class _SectionLabel extends StatelessWidget {
   final String label;
   const _SectionLabel(this.label);
@@ -327,15 +290,13 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// A tappable settings row: a glass leading icon, a title (+ optional subtitle),
-/// and a trailing chevron. Height clears the 44px minimum touch target.
-class _DrawerTile extends StatelessWidget {
+class _SettingsTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
 
-  const _DrawerTile({
+  const _SettingsTile({
     required this.icon,
     required this.title,
     required this.onTap,
@@ -399,7 +360,6 @@ class _DrawerTile extends StatelessWidget {
   }
 }
 
-/// The temperature-unit row with an inline °C / °F segmented control.
 class _UnitRow extends ConsumerWidget {
   const _UnitRow();
 
@@ -458,7 +418,6 @@ class _UnitSegments extends ConsumerWidget {
             selected: selected,
             label: u.label,
             child: GestureDetector(
-              // Opaque so the whole (min 44px) hit box responds, not just the pill.
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 HapticFeedback.selectionClick();
@@ -506,7 +465,6 @@ class _UnitSegments extends ConsumerWidget {
   }
 }
 
-/// A small frosted square holding a leading icon.
 class _GlassIcon extends StatelessWidget {
   final IconData icon;
   const _GlassIcon({required this.icon});
@@ -527,9 +485,8 @@ class _GlassIcon extends StatelessWidget {
   }
 }
 
-/// Version footer pinned to the bottom of the sidebar.
-class _DrawerFooter extends StatelessWidget {
-  const _DrawerFooter();
+class _SettingsFooter extends StatelessWidget {
+  const _SettingsFooter();
 
   @override
   Widget build(BuildContext context) {

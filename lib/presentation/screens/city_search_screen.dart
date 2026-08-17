@@ -12,6 +12,7 @@ import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
 import 'package:weather_app/presentation/widgets/map_location_picker.dart';
 
 /// The two ways to add a city on this screen: a text search or a map pin.
@@ -126,6 +127,19 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
           AppStrings.addCityTitle,
           style: TextStyle(color: Colors.white),
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: AppColors.primaryPurple,
+        tooltip: AppStrings.tooltipSavedCities,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const SavedCitiesScreen(),
+            ),
+          );
+        },
+        child: const Icon(CupertinoIcons.list_bullet, color: Colors.white),
       ),
       body: Stack(
         children: [

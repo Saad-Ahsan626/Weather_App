@@ -5,7 +5,6 @@ import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/presentation/screens/city_search_screen.dart';
-import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
 
 // Bar geometry. The flat surface starts at [_kSurfaceTop]; the middle rises in
 // a gentle curve up to [_kBumpPeak]. The center button sits inline with the
@@ -40,40 +39,7 @@ class CustomBottomNav extends ConsumerWidget {
               ),
             ),
           ),
-          // Side buttons live on the flat part of the surface; the SizedBox in
-          // the middle reserves the bump for the center button.
-          Positioned.fill(
-            top: _kSurfaceTop,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.settings_outlined,
-                    color: AppColors.textWhite,
-                    size: 27,
-                  ),
-                  tooltip: AppStrings.tooltipSettings,
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
-                const SizedBox(width: 72),
-                IconButton(
-                  icon: const Icon(
-                    CupertinoIcons.list_bullet,
-                    color: AppColors.textWhite,
-                    size: 26,
-                  ),
-                  tooltip: AppStrings.tooltipSavedCities,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const SavedCitiesScreen(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+
           // Center "+" button: horizontally centered and raised slightly above
           // the side icons' line, nestled just under the gentle center curve.
           Positioned(
@@ -137,14 +103,7 @@ class _NavSurfacePainter extends CustomPainter {
     return Path()
       ..moveTo(0, _kSurfaceTop)
       ..lineTo(cx - hw, _kSurfaceTop)
-      ..cubicTo(
-        cx - hw + 22,
-        _kSurfaceTop,
-        cx - 34,
-        _kBumpPeak,
-        cx,
-        _kBumpPeak,
-      )
+      ..cubicTo(cx - hw + 22, _kSurfaceTop, cx - 34, _kBumpPeak, cx, _kBumpPeak)
       ..cubicTo(
         cx + 34,
         _kBumpPeak,
