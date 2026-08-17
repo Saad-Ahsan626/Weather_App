@@ -36,308 +36,337 @@ class _HomeScreenState extends State<HomeScreen> {
   // spinner as an actual pull gesture.
   final GlobalKey<RefreshIndicatorState> _refreshKey = GlobalKey();
 
+  DateTime? _lastPressedAt;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Full-scene background chosen from the current weather — of the home
-          // city or whichever saved city is being viewed. Cross-fades on change,
-          // so switching to a rainy saved city slides into the rainy scene.
-          // RepaintBoundary isolates the full-screen scene into its own raster
-          // layer so the sheet's BackdropFilter (which samples what's behind it)
-          // doesn't force the big image to repaint on every drag frame.
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: Consumer(
-                builder: (context, ref, child) {
-                  final scene = ref.watch(homeSceneProvider);
-                  return AnimatedSwitcher(
-                    duration: AppDurations.medium,
-                    // Default AnimatedSwitcher uses a *loose* Stack, which lets
-                    // the image size to its own aspect (letterboxed). Expand so
-                    // BoxFit.cover fills the whole screen.
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      fit: StackFit.expand,
-                      children: [...previousChildren, ?currentChild],
-                    ),
-                    // Some scenes bake the house low in the frame; a per-scene
-                    // zoom anchored at the bottom lifts it above the forecast
-                    // sheet (the hidden foreground stays behind the sheet).
-                    child: Transform.scale(
-                      key: ValueKey(scene.background),
-                      scale: scene.backgroundZoom,
-                      alignment: Alignment.bottomCenter,
-                      child: Image.asset(
-                        scene.background,
-                        fit: BoxFit.cover,
-                        cacheWidth: backgroundCacheWidth(context),
-                        errorBuilder: (context, error, stackTrace) =>
-                            const ColoredBox(color: AppColors.backgroundDark),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        final now = DateTime.now();
+        if (_lastPressedAt == null ||
+            now.difference(_lastPressedAt!) > const Duration(seconds: 2)) {
+          _lastPressedAt = now;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Press back again to exit'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          return;
+        }
+
+        SystemNavigator.pop();
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // Full-scene background chosen from the current weather — of the home
+            // city or whichever saved city is being viewed. Cross-fades on change,
+            // so switching to a rainy saved city slides into the rainy scene.
+            // RepaintBoundary isolates the full-screen scene into its own raster
+            // layer so the sheet's BackdropFilter (which samples what's behind it)
+            // doesn't force the big image to repaint on every drag frame.
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: Consumer(
+                  builder: (context, ref, child) {
+                    final scene = ref.watch(homeSceneProvider);
+                    return AnimatedSwitcher(
+                      duration: AppDurations.medium,
+                      // Default AnimatedSwitcher uses a *loose* Stack, which lets
+                      // the image size to its own aspect (letterboxed). Expand so
+                      // BoxFit.cover fills the whole screen.
+                      layoutBuilder: (currentChild, previousChildren) => Stack(
+                        fit: StackFit.expand,
+                        children: [...previousChildren, ?currentChild],
                       ),
-                    ),
-                  );
-                },
+                      // Some scenes bake the house low in the frame; a per-scene
+                      // zoom anchored at the bottom lifts it above the forecast
+                      // sheet (the hidden foreground stays behind the sheet).
+                      child: Transform.scale(
+                        key: ValueKey(scene.background),
+                        scale: scene.backgroundZoom,
+                        alignment: Alignment.bottomCenter,
+                        child: Image.asset(
+                          scene.background,
+                          fit: BoxFit.cover,
+                          cacheWidth: backgroundCacheWidth(context),
+                          errorBuilder: (context, error, stackTrace) =>
+                              const ColoredBox(color: AppColors.backgroundDark),
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
-          ),
 
-          // The whole block — city, temperature, condition and the page dots —
-          // is bottom-anchored to a per-scene line (scene.contentAnchor) so it
-          // always rests just above that scene's baked-in house: higher in the
-          // sunny/cloudy art, lower in the night/snow art. Bottom-aligned so
-          // larger text grows upward rather than down onto the house, and
-          // animated so it glides into place when swiping to a city with a
-          // different scene.
-          Consumer(
-            builder: (context, ref, _) {
-              final double anchor = ref.watch(
-                homeSceneProvider.select((s) => s.contentAnchor),
-              );
-              // Pin the block's BOTTOM to the anchor line and let it grow upward
-              // (its height isn't constrained), so the readings always rest just
-              // above the house and larger accessibility text can never overflow
-              // or spill onto the artwork.
-              return AnimatedPositioned(
-                duration: AppDurations.medium,
-                curve: Curves.easeOut,
-                left: 0,
-                right: 0,
-                bottom: MediaQuery.sizeOf(context).height * (1 - anchor),
-                child: const _CityPager(),
-              );
-            },
-          ),
+            // The whole block — city, temperature, condition and the page dots —
+            // is bottom-anchored to a per-scene line (scene.contentAnchor) so it
+            // always rests just above that scene's baked-in house: higher in the
+            // sunny/cloudy art, lower in the night/snow art. Bottom-aligned so
+            // larger text grows upward rather than down onto the house, and
+            // animated so it glides into place when swiping to a city with a
+            // different scene.
+            Consumer(
+              builder: (context, ref, _) {
+                final double anchor = ref.watch(
+                  homeSceneProvider.select((s) => s.contentAnchor),
+                );
+                // Pin the block's BOTTOM to the anchor line and let it grow upward
+                // (its height isn't constrained), so the readings always rest just
+                // above the house and larger accessibility text can never overflow
+                // or spill onto the artwork.
+                return AnimatedPositioned(
+                  duration: AppDurations.medium,
+                  curve: Curves.easeOut,
+                  left: 0,
+                  right: 0,
+                  bottom: MediaQuery.sizeOf(context).height * (1 - anchor),
+                  child: const _CityPager(),
+                );
+              },
+            ),
 
-          // °C / °F unit switch, pinned top-right.
-          DraggableScrollableSheet(
-            initialChildSize: 0.42,
-            minChildSize: 0.42,
-            maxChildSize: 0.75,
-            builder: (context, scrollController) {
-              return Consumer(
-                builder: (context, ref, _) {
-                  // Cached scene lookup — no recompute/allocation per drag frame.
-                  final scene = ref.watch(homeSceneProvider);
-                  return ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(40),
-                    ),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          // Glass fill tinted to the current weather.
-                          color: scene.sheetColor,
-                          border: Border(
-                            top: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              width: 1,
+            // °C / °F unit switch, pinned top-right.
+            DraggableScrollableSheet(
+              initialChildSize: 0.42,
+              minChildSize: 0.42,
+              maxChildSize: 1.0,
+              builder: (context, scrollController) {
+                return Consumer(
+                  builder: (context, ref, _) {
+                    // Cached scene lookup — no recompute/allocation per drag frame.
+                    final scene = ref.watch(homeSceneProvider);
+                    return ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(40),
+                      ),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            // Glass fill tinted to the current weather.
+                            color: scene.sheetColor,
+                            border: Border(
+                              top: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.2),
+                                width: 1,
+                              ),
                             ),
                           ),
-                        ),
-                        // Breathing room at the top of the sheet: the scroll
-                        // viewport starts below this padding, so the forecast /
-                        // detail content can never rise to the sheet's top edge —
-                        // there's always this gap, then the content.
-                        padding: const EdgeInsets.only(top: 22),
-                        // Pushes the accent down to the forecast + detail cards.
-                        child: SceneTheme(
-                          accent: scene.cardColor,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: Consumer(
-                                  builder: (context, ref, child) {
-                                    final weatherState = ref.watch(
-                                      weatherViewModelProvider,
-                                    );
-                                    final unit = ref.watch(tempUnitProvider);
+                          // Breathing room at the top of the sheet: the scroll
+                          // viewport starts below this padding, so the forecast /
+                          // detail content can never rise to the sheet's top edge —
+                          // there's always this gap, then the content.
+                          padding: const EdgeInsets.only(top: 22),
+                          // Pushes the accent down to the forecast + detail cards.
+                          child: SceneTheme(
+                            accent: scene.cardColor,
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: Consumer(
+                                    builder: (context, ref, child) {
+                                      final weatherState = ref.watch(
+                                        weatherViewModelProvider,
+                                      );
+                                      final unit = ref.watch(tempUnitProvider);
 
-                                    return weatherState.when(
-                                      loading: () =>
-                                          const SingleChildScrollView(
-                                            physics:
-                                                NeverScrollableScrollPhysics(),
-                                            child: SheetSkeleton(),
-                                          ),
-                                      error: (err, stack) => ErrorStateView(
-                                        error: err,
-                                        onRetry: () => ref
-                                            .read(
-                                              weatherViewModelProvider.notifier,
-                                            )
-                                            .fetchWeatherForCurrentLocation(),
-                                      ),
-                                      data: (weather) => RefreshIndicator(
-                                        key: _refreshKey,
-                                        color: Colors.white,
-                                        backgroundColor:
-                                            AppColors.primaryPurple,
-                                        onRefresh: () async {
-                                          // Reload whatever city is currently shown.
-                                          // For the home city this refreshes via the
-                                          // stable anchored coordinate so its name
-                                          // can't drift to a neighbour.
-                                          final error = await ref
+                                      return weatherState.when(
+                                        loading: () =>
+                                            const SingleChildScrollView(
+                                              physics:
+                                                  NeverScrollableScrollPhysics(),
+                                              child: SheetSkeleton(),
+                                            ),
+                                        error: (err, stack) => ErrorStateView(
+                                          error: err,
+                                          onRetry: () => ref
                                               .read(
                                                 weatherViewModelProvider
                                                     .notifier,
                                               )
-                                              .refreshCurrent();
-                                          if (error != null &&
-                                              context.mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(error.message),
-                                                backgroundColor:
-                                                    Colors.redAccent,
-                                                duration: const Duration(
-                                                  seconds: 2,
+                                              .fetchWeatherForCurrentLocation(),
+                                        ),
+                                        data: (weather) => RefreshIndicator(
+                                          key: _refreshKey,
+                                          color: Colors.white,
+                                          backgroundColor:
+                                              AppColors.primaryPurple,
+                                          onRefresh: () async {
+                                            // Reload whatever city is currently shown.
+                                            // For the home city this refreshes via the
+                                            // stable anchored coordinate so its name
+                                            // can't drift to a neighbour.
+                                            final error = await ref
+                                                .read(
+                                                  weatherViewModelProvider
+                                                      .notifier,
+                                                )
+                                                .refreshCurrent();
+                                            if (error != null &&
+                                                context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(error.message),
+                                                  backgroundColor:
+                                                      Colors.redAccent,
+                                                  duration: const Duration(
+                                                    seconds: 2,
+                                                  ),
                                                 ),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        child: SingleChildScrollView(
-                                          controller: scrollController,
-                                          physics:
-                                              const AlwaysScrollableScrollPhysics(),
-                                          child: Column(
-                                            children: [
-                                              // Grab handle (centered) with an
-                                              // explicit refresh button — pulling
-                                              // to refresh fights the sheet drag,
-                                              // so a tap gives a reliable way to
-                                              // reload the current city.
-                                              SizedBox(
-                                                height: 44,
-                                                child: Stack(
-                                                  alignment: Alignment.center,
-                                                  children: [
-                                                    Container(
-                                                      height: 5,
-                                                      width: 50,
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.black
-                                                            .withValues(
-                                                              alpha: 0.3,
-                                                            ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              10,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                    Align(
-                                                      alignment:
-                                                          Alignment.centerRight,
-                                                      child: Padding(
-                                                        padding:
-                                                            const EdgeInsets.only(
-                                                              right: 8,
-                                                            ),
-                                                        child: IconButton(
-                                                          tooltip: AppStrings
-                                                              .actionRefresh,
-                                                          visualDensity:
-                                                              VisualDensity
-                                                                  .compact,
-                                                          icon: Icon(
-                                                            Icons.refresh_rounded,
-                                                            size: 22,
-                                                            color: Colors.white
-                                                                .withValues(
-                                                                  alpha: 0.85,
-                                                                ),
-                                                          ),
-                                                          onPressed: () {
-                                                            HapticFeedback
-                                                                .selectionClick();
-                                                            _refreshKey
-                                                                .currentState
-                                                                ?.show();
-                                                          },
+                                              );
+                                            }
+                                          },
+                                          child: SingleChildScrollView(
+                                            controller: scrollController,
+                                            physics:
+                                                const AlwaysScrollableScrollPhysics(),
+                                            child: Column(
+                                              children: [
+                                                // Grab handle (centered) with an
+                                                // explicit refresh button — pulling
+                                                // to refresh fights the sheet drag,
+                                                // so a tap gives a reliable way to
+                                                // reload the current city.
+                                                SizedBox(
+                                                  height: 44,
+                                                  child: Stack(
+                                                    alignment: Alignment.center,
+                                                    children: [
+                                                      Container(
+                                                        height: 5,
+                                                        width: 50,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.black
+                                                              .withValues(
+                                                                alpha: 0.3,
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                10,
+                                                              ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                      Align(
+                                                        alignment: Alignment
+                                                            .centerRight,
+                                                        child: Padding(
+                                                          padding:
+                                                              const EdgeInsets.only(
+                                                                right: 8,
+                                                              ),
+                                                          child: IconButton(
+                                                            tooltip: AppStrings
+                                                                .actionRefresh,
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            icon: Icon(
+                                                              Icons
+                                                                  .refresh_rounded,
+                                                              size: 22,
+                                                              color: Colors
+                                                                  .white
+                                                                  .withValues(
+                                                                    alpha: 0.85,
+                                                                  ),
+                                                            ),
+                                                            onPressed: () {
+                                                              HapticFeedback.selectionClick();
+                                                              _refreshKey
+                                                                  .currentState
+                                                                  ?.show();
+                                                            },
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                              const SizedBox(height: 8),
-                                              ForecastSection(
-                                                weather: weather,
-                                                unit: unit,
-                                              ),
-
-                                              const SizedBox(height: 20),
-
-                                              WeatherDetails(
-                                                airQuality: weather.airQuality,
-                                                uvIndex: weather.uvIndex
-                                                    .round()
-                                                    .toString(),
-                                                sunrise: weather.sunrise,
-                                                sunset: weather.sunset,
-                                                windSpeed:
-                                                    '${weather.windSpeed} km/h',
-                                                windDegree: weather.windDegree,
-                                                rainFall:
-                                                    '${weather.rainFall} mm',
-                                                feelsLike: formatTemp(
-                                                  weather.feelsLike,
-                                                  unit,
-                                                  degreeSymbol: false,
+                                                const SizedBox(height: 8),
+                                                ForecastSection(
+                                                  weather: weather,
+                                                  unit: unit,
                                                 ),
-                                                humidity: '${weather.humidity}',
-                                                visibility:
-                                                    '${weather.visibility} km',
-                                                pressureHpa: weather.pressure,
-                                              ),
-                                              const SizedBox(height: 20),
-                                            ],
+
+                                                const SizedBox(height: 20),
+
+                                                WeatherDetails(
+                                                  airQuality:
+                                                      weather.airQuality,
+                                                  uvIndex: weather.uvIndex
+                                                      .round()
+                                                      .toString(),
+                                                  sunrise: weather.sunrise,
+                                                  sunset: weather.sunset,
+                                                  windSpeed:
+                                                      '${weather.windSpeed} km/h',
+                                                  windDegree:
+                                                      weather.windDegree,
+                                                  rainFall:
+                                                      '${weather.rainFall} mm',
+                                                  feelsLike: formatTemp(
+                                                    weather.feelsLike,
+                                                    unit,
+                                                    degreeSymbol: false,
+                                                  ),
+                                                  humidity:
+                                                      '${weather.humidity}',
+                                                  visibility:
+                                                      '${weather.visibility} km',
+                                                  pressureHpa: weather.pressure,
+                                                ),
+                                                const SizedBox(height: 20),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                  },
+                                      );
+                                    },
+                                  ),
                                 ),
-                              ),
-                              const SafeArea(
-                                top: false,
-                                child: CustomBottomNav(),
-                              ),
-                            ],
+                                const SafeArea(
+                                  top: false,
+                                  child: CustomBottomNav(),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
+                    );
+                  },
+                );
+              },
+            ),
+
+            // Settings button at the top right
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      color: Colors.white,
+                      size: 28,
                     ),
-                  );
-                },
-              );
-            },
-          ),
-          
-          // Settings button at the top right
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topRight,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.settings_outlined,
-                    color: Colors.white,
-                    size: 28,
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/settings_screen'),
                   ),
-                  onPressed: () => Navigator.pushNamed(context, '/settings_screen'),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -449,11 +478,7 @@ class _CityPagerState extends ConsumerState<_CityPager> {
     if (_keys.isEmpty) {
       return SizedBox(
         height: _headerHeight(context),
-        child: _CityPage(
-          cityKey: '',
-          useGlobalState: true,
-          scene: scene,
-        ),
+        child: _CityPage(cityKey: '', useGlobalState: true, scene: scene),
       );
     }
 
@@ -696,11 +721,7 @@ class _UnavailableHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          Icons.cloud_off_rounded,
-          size: 40,
-          color: foregroundMuted,
-        ),
+        Icon(Icons.cloud_off_rounded, size: 40, color: foregroundMuted),
         const SizedBox(height: AppSpacing.md),
         Text(
           '—°',
