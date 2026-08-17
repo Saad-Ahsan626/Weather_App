@@ -98,24 +98,21 @@ class _ForecastSectionState extends State<ForecastSection> {
 
   Widget _buildWeekly() {
     final days = widget.weather.weeklyForecast;
-    return ListView.builder(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: days.length,
-      itemBuilder: (context, index) {
-        final dayData = days[index];
-        return Padding(
-          key: ValueKey('day-${dayData.day}'),
-          padding: const EdgeInsets.only(right: 12.0),
-          child: WeeklyBadge(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: days.map((dayData) {
+          return WeeklyBadge(
+            key: ValueKey('day-${dayData.day}'),
             day: dayData.day,
             temperature: formatTemp(dayData.temperature, widget.unit),
             chanceOfRain: dayData.chanceOfRain,
             icon: WeatherAssetIcon(path: dayData.iconPath),
             isActive: dayData.isActive,
-          ),
-        );
-      },
+          );
+        }).toList(),
+      ),
     );
   }
 }

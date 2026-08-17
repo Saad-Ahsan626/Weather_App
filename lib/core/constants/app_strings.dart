@@ -59,7 +59,7 @@ class AppStrings {
 
   // Home screen
   static const String hourlyForecast = 'Hourly Forecast';
-  static const String weeklyForecast = 'Weekly Forecast';
+  static const String weeklyForecast = '3-Day Forecast';
   static const String outdoorLabel = 'OUTDOOR';
   static const String indoorLabel = 'INDOOR';
   static const String indoorEstimateLabel = 'ESTIMATED INDOOR';
