@@ -34,24 +34,21 @@ class GlassContainer extends StatelessWidget {
     final radius = BorderRadius.circular(borderRadius);
     return ClipRRect(
       borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            color:
-                color ?? Colors.white.withValues(alpha: AppOpacities.glassFill),
-            borderRadius: radius,
-            border: showBorder
-                ? Border.all(
-                    color: Colors.white.withValues(
-                      alpha: AppOpacities.glassBorder,
-                    ),
-                  )
-                : null,
-          ),
-          child: child,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color:
+              color ?? Colors.white.withValues(alpha: AppOpacities.glassFill),
+          borderRadius: radius,
+          border: showBorder
+              ? Border.all(
+                  color: Colors.white.withValues(
+                    alpha: AppOpacities.glassBorder,
+                  ),
+                )
+              : null,
         ),
+        child: child,
       ),
     );
   }

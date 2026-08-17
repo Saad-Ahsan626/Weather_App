@@ -185,7 +185,10 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                       ),
                     ),
                   ),
-                  _OutdoorSummary(outdoor: widget.outdoor),
+                  _OutdoorSummary(
+                    outdoor: widget.outdoor,
+                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                  ),
                   const SizedBox(height: AppSpacing.xl),
                   _ChoiceSection(
                     icon: Icons.aspect_ratio_rounded,
@@ -195,9 +198,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     itemIcons: _roomSizeIcons,
                     selected: _roomSize,
                     onChanged: (val) => setState(() => _roomSize = val),
-                    ink: scene.ink,
-                    inkMuted: scene.inkMuted,
-                    cardColor: scene.cardColor,
+                    ink: AppColors.textWhite,
+                    inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
+                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -208,9 +211,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     itemIcons: _sunlightIcons,
                     selected: _sunlight,
                     onChanged: (val) => setState(() => _sunlight = val),
-                    ink: scene.ink,
-                    inkMuted: scene.inkMuted,
-                    cardColor: scene.cardColor,
+                    ink: AppColors.textWhite,
+                    inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
+                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -236,9 +239,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                         }
                       });
                     },
-                    ink: scene.ink,
-                    inkMuted: scene.inkMuted,
-                    cardColor: scene.cardColor,
+                    ink: AppColors.textWhite,
+                    inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
+                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
                   ),
                   AnimatedSwitcher(
                     duration: AppDurations.medium,
@@ -273,6 +276,7 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               // glass BackdropFilters.
                               onTempChanged: (val) => _targetTemp = val,
                               onSelectTime: _pickStartTime,
+                              cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
                             ),
                           ),
                   ),
@@ -296,7 +300,8 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
 /// on: the big current temperature plus the day's range, UV, and wind.
 class _OutdoorSummary extends StatelessWidget {
   final OutdoorConditions outdoor;
-  const _OutdoorSummary({required this.outdoor});
+  final Color cardColor;
+  const _OutdoorSummary({required this.outdoor, required this.cardColor});
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +309,7 @@ class _OutdoorSummary extends StatelessWidget {
     return GlassContainer(
       borderRadius: AppRadii.xl,
       blur: AppBlur.medium,
-      color: AppColors.secondaryPurple.withValues(alpha: 0.32),
+      color: cardColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -632,6 +637,7 @@ class ThermostatMockup extends StatelessWidget {
   final TimeOfDay? startTime;
   final ValueChanged<double> onTempChanged;
   final VoidCallback onSelectTime;
+  final Color cardColor;
 
   const ThermostatMockup({
     super.key,
@@ -640,6 +646,7 @@ class ThermostatMockup extends StatelessWidget {
     required this.startTime,
     required this.onTempChanged,
     required this.onSelectTime,
+    required this.cardColor,
   });
 
   @override
@@ -659,7 +666,7 @@ class ThermostatMockup extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xxl),
       // A translucent dark glass so the blurred scene shows through, while the
       // strong blur keeps the white dial/labels legible on bright backgrounds.
-      color: AppColors.secondaryPurple.withValues(alpha: 0.32),
+      color: cardColor,
       child: Column(
         children: [
           Row(
