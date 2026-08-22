@@ -352,7 +352,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Align(
                 alignment: Alignment.topRight,
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.xs,
+                    right: AppSpacing.md,
+                  ),
                   child: IconButton(
                     icon: const Icon(
                       Icons.settings_outlined,
