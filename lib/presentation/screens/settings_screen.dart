@@ -10,9 +10,11 @@ import 'package:weather_app/core/utils/launcher_icon_service.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/core/utils/temperature.dart';
+import 'package:weather_app/data/view_model/app_version_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
 import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/privacy_policy_screen.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/widgets/app_icon_picker.dart';
 
@@ -40,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/background.png',
+              'assets/images/background.jpg',
               fit: BoxFit.cover,
               cacheWidth: backgroundCacheWidth(context),
               errorBuilder: (context, error, stackTrace) =>
@@ -110,10 +112,21 @@ class SettingsScreen extends ConsumerWidget {
                         onTap: _shareApp,
                       ),
                       _SettingsTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: AppStrings.drawerPrivacy,
+                        subtitle: AppStrings.drawerPrivacySubtitle,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PrivacyPolicyScreen(),
+                          ),
+                        ),
+                      ),
+                      _SettingsTile(
                         icon: Icons.info_outline_rounded,
                         title: AppStrings.drawerAbout,
                         subtitle: AppStrings.drawerAboutSubtitle,
-                        onTap: () => _showAbout(context),
+                        onTap: () => _showAbout(context, ref),
                       ),
                     ],
                   ),
@@ -174,11 +187,11 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _showAbout(BuildContext context) {
+  void _showAbout(BuildContext context, WidgetRef ref) {
     showAboutDialog(
       context: context,
       applicationName: AppStrings.appName,
-      applicationVersion: AppStrings.appVersion,
+      applicationVersion: ref.read(appVersionProvider).asData?.value,
       applicationIcon: const Icon(
         Icons.thermostat_auto_rounded,
         color: AppColors.accentPurple,
@@ -485,11 +498,13 @@ class _GlassIcon extends StatelessWidget {
   }
 }
 
-class _SettingsFooter extends StatelessWidget {
+class _SettingsFooter extends ConsumerWidget {
   const _SettingsFooter();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Blank until the platform answers (a moment at most), rather than a guess.
+    final String version = ref.watch(appVersionProvider).asData?.value ?? '';
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
@@ -506,7 +521,7 @@ class _SettingsFooter extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           Text(
-            AppStrings.appVersion,
+            version,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.4),
               fontSize: 12,

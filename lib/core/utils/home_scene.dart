@@ -99,7 +99,7 @@ HomeScene homeSceneFor(String condition, bool isDay) {
     case WeatherSceneKind.smoke:
       // Bright hazy sky like fog, so dark ink; the house sits mid-frame with a
       // clear grey sky above, so the readings anchor just above its roof.
-      return _scene('smoky.png', _darkInk, _smokeAccent, 0.31);
+      return _scene('smoky.jpg', _darkInk, _smokeAccent, 0.31);
     case WeatherSceneKind.cloudy:
       // Bright overcast sky by day (dark ink), dark cloudy night (white ink).
       return isDay

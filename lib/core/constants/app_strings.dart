@@ -45,7 +45,7 @@ class AppStrings {
   static const String onboard2Title = 'Weather Where You Are';
   static const String onboard2Body =
       'Automatic conditions for your exact location, with hour-by-hour and '
-      '7-day forecasts.';
+      '3-day forecasts.';
 
   static const String onboard3Title = 'Estimate Your Indoor Temp';
   static const String onboard3Body =
@@ -65,6 +65,9 @@ class AppStrings {
   static const String indoorEstimateLabel = 'ESTIMATED INDOOR';
   static const String genericError = 'Oops! Something went wrong.';
   static const String weatherUnavailable = 'Weather unavailable';
+  // Shown on the sheet when the weather is the offline cache, e.g.
+  // "Updated 3h ago".
+  static String updatedAgo(String age) => 'Updated $age';
   static const String retry = 'Retry';
 
   // Add-city sheet
@@ -154,7 +157,10 @@ class AppStrings {
       'Room Temp will briefly close and reopen so the app icon can update.';
   static const String appIconActionChange = 'Change';
   static const String appIconFailed = 'Couldn\'t change the app icon.';
-  static const String appVersion = 'Version 1.0.0';
+  static const String drawerPrivacy = 'Privacy Policy';
+  static const String drawerPrivacySubtitle = 'What data the app uses';
+  static const String privacyLoadFailed =
+      'The privacy policy couldn\'t be loaded.';
 
   static const String shareAppMessage =
       'Check out Room Temp — live local weather plus a smart estimate of the '

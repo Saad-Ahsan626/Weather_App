@@ -31,6 +31,11 @@ class WeatherModel {
   final List<HourlyForecastModel> hourlyForecast;
   final List<WeeklyForecastModel> weeklyForecast;
 
+  /// When this snapshot was saved, if it's being shown from the offline cache
+  /// because a live fetch failed; null for live data. Lets the UI say how old
+  /// the conditions on screen are.
+  final DateTime? cachedAt;
+
   WeatherModel({
     required this.cityName,
     this.country = '',
@@ -54,10 +59,15 @@ class WeatherModel {
     required this.pressure,
     required this.hourlyForecast,
     required this.weeklyForecast,
+    this.cachedAt,
   });
 
-  factory WeatherModel.fromJson(Map<String, dynamic> json) {
+  factory WeatherModel.fromJson(
+    Map<String, dynamic> json, {
+    DateTime? cachedAt,
+  }) {
     return WeatherModel(
+      cachedAt: cachedAt,
       cityName: json['city_name'] ?? '',
       country: json['country'] ?? '',
       temperature: (json['temperature'] ?? 0.0).toDouble(),

@@ -83,11 +83,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_precached) return;
-    _precached = true;
     // Warm the image cache up front so decoding doesn't hitch the first frames
     // of the entrance animation. Decode at screen width (matching the widget's
     // cacheWidth) so the precache and the on-screen image share one cache entry.
-    final int w = backgroundCacheWidth(context);
+    // The width is unknown on a cold start's first frame; the screen size
+    // arriving re-runs this, so wait for it.
+    final int? w = backgroundCacheWidth(context);
+    if (w == null) return;
+    _precached = true;
     precacheImage(
       ResizeImage(
         AssetImage(

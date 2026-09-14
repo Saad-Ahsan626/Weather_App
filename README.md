@@ -3,7 +3,7 @@
 > **Accurate weather outside. Smart comfort inside.**
 
 Room Temp is a Flutter weather app that does more than report the sky. Alongside
-live conditions, hourly and 7‑day forecasts, and air quality, it **estimates the
+live conditions, hourly and 3‑day forecasts, and air quality, it **estimates the
 temperature inside your room** from a physics‑based thermal model — factoring in
 the outdoor weather, your room size, how much sun it gets, and whether an AC or
 heater is running.
@@ -37,7 +37,7 @@ the location you're viewing.
   the day, sourced from [WeatherAPI.com](https://www.weatherapi.com/).
 - **Hourly forecast** — a horizontally scrolling strip that rolls to start at the
   location's current hour and highlights the active hour.
-- **7‑day forecast** — daily highs with condition icons, toggled from the same
+- **3‑day forecast** — daily highs with condition icons, toggled from the same
   strip.
 - **Air quality (AQI)** — GB‑DEFRA index with a plain‑language rating.
 - **Rich weather details** — a card grid covering:
@@ -232,7 +232,7 @@ test/                     # thermal model, scene mapping, widget & overflow guar
   `--dart-define` or fronting WeatherAPI with a small proxy so it isn't shipped in
   the app bundle.
 - **Weather source** — `https://api.weatherapi.com/v1/forecast.json` with
-  `days=7, aqi=yes`.
+  `days=3, aqi=yes`.
 - **Assets** — scene illustrations live under `assets/home_screen/`,
   `assets/room_temperature/`, and `assets/onboarding/`; icons under `assets/icons/`.
 

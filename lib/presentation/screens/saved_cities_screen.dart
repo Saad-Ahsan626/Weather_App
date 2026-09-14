@@ -74,7 +74,7 @@ class _SavedCitiesScreenState extends ConsumerState<SavedCitiesScreen> {
           // Same full-screen backdrop as the search screen.
           Positioned.fill(
             child: Image.asset(
-              'assets/images/background.png',
+              'assets/images/background.jpg',
               fit: BoxFit.cover,
               cacheWidth: backgroundCacheWidth(context),
               errorBuilder: (context, error, stackTrace) =>

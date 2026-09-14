@@ -67,7 +67,7 @@ RoomScene roomSceneFor(String condition, bool isDay) {
       return _light('foggy.jpeg');
     case WeatherSceneKind.smoke:
       // No dedicated smoky asset in assets/room_temperature, so smoke/haze
-      // reuses the light foggy scene here (the home screen has its own smoky.png).
+      // reuses the light foggy scene here (the home screen has its own smoky.jpg).
       return _light('foggy.jpeg');
     case WeatherSceneKind.night:
       return _dark('night.jpeg');

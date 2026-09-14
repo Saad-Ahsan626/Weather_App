@@ -192,25 +192,24 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     }
   }
 
-  /// Pull-to-refresh for whatever city is currently displayed. If it's the home
-  /// city it refreshes via the stable anchored coordinate (so the name can't
-  /// drift); any other city refreshes by name as usual.
+  /// Pull-to-refresh for whatever city is currently displayed, re-fetched with
+  /// the same query that loaded it ([currentQuery]) — never by its display
+  /// name, which could resolve to a different place with the same name (and
+  /// would no longer match the city's saved key). The home city refreshes via
+  /// its stable anchored coordinate.
   Future<AppException?> refreshCurrent() async {
-    final current = state.asData?.value;
-    final bool isHome =
-        current != null &&
-        homeCity != null &&
-        _homeQuery != null &&
-        current.cityName.toLowerCase() == homeCity!.toLowerCase();
+    final String? query = currentQuery ?? state.asData?.value.cityName;
+    if (query == null || query.isEmpty) return null;
 
-    if (isHome) {
+    if (query == _homeQuery) {
       final token = ++_requestToken;
       try {
-        final data = await _fetchWeather(_homeQuery!);
+        final data = await _fetchWeather(query);
         if (token != _requestToken) return null;
         _homeWeather = data;
         homeCity = data.cityName;
-        currentQuery = _homeQuery;
+        currentQuery = query;
+        unawaited(WeatherCacheStore.save(query, data));
         state = AsyncValue.data(data);
         return null;
       } catch (e) {
@@ -219,7 +218,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       }
     }
 
-    return fetchWeatherForCity(current?.cityName ?? '');
+    return fetchWeatherForCity(query);
   }
 }
 

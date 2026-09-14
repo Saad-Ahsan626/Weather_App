@@ -101,7 +101,7 @@ const List<_OnbPage> _pages = [
       ),
       _Feature(
         Icons.schedule_rounded,
-        'Hourly & 7-Day',
+        'Hourly & 3-Day',
         'Detailed forecasts ahead of time.',
       ),
       _Feature(

@@ -16,8 +16,13 @@ class WeatherDetails extends StatelessWidget {
   final String visibility;
   final int pressureHpa;
 
+  /// Optional key on the Air Quality reading, so a parent can find where it
+  /// sits (the home sheet rests where it begins).
+  final Key? airQualityValueKey;
+
   const WeatherDetails({
     super.key,
+    this.airQualityValueKey,
     required this.airQuality,
     required this.uvIndex,
     required this.sunrise,
@@ -107,6 +112,7 @@ class WeatherDetails extends StatelessWidget {
                   children: [
                     Text(
                       airQuality,
+                      key: airQualityValueKey,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,

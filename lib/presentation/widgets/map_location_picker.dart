@@ -6,6 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
 import 'package:weather_app/core/error/app_exception.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
@@ -117,7 +118,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
         ),
         Positioned(
           right: AppSpacing.lg,
-          bottom: 128,
+          bottom: 156,
           child: _zoomControls(),
         ),
         Positioned(
@@ -153,7 +154,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
               'https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/512/{z}/{x}/{y}@2x?access_token=$_token',
           tileDimension: 512,
           zoomOffset: -1,
-          userAgentPackageName: 'com.example.weather_app',
+          userAgentPackageName: 'com.codrax.roomtemp',
           // A failed tile just leaves the backdrop showing — never crash.
           errorTileCallback: (_, _, _) {},
         ),
@@ -374,6 +375,8 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _attribution(),
+        const SizedBox(height: AppSpacing.sm),
         // Small hint so the fixed-reticle interaction is discoverable.
         Container(
           padding: const EdgeInsets.symmetric(
@@ -396,6 +399,45 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
           onPressed: widget.enabled ? _confirm : null,
         ),
       ],
+    );
+  }
+
+  // Mapbox's terms require visible "© Mapbox" and "© OpenStreetMap" credits
+  // plus an "Improve this map" link wherever its map tiles are shown. Kept
+  // left-aligned so it stays clear of the zoom controls on the right.
+  Widget _attribution() {
+    const style = TextStyle(
+      color: Colors.white,
+      fontSize: 11.5,
+      fontWeight: FontWeight.w500,
+    );
+    Widget link(String label, String url) => InkWell(
+      onTap: () => launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Text(label, style: style),
+      ),
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+        ),
+        child: Wrap(
+          spacing: AppSpacing.md,
+          children: [
+            link('© Mapbox', 'https://www.mapbox.com/about/maps/'),
+            link('© OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
+            link('Improve this map', 'https://www.mapbox.com/map-feedback/'),
+          ],
+        ),
+      ),
     );
   }
 

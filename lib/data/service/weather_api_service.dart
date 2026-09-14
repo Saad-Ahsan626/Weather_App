@@ -25,12 +25,13 @@ class WeatherApiService {
       throw const ApiKeyException();
     }
 
-    // 7 Days. Uri.https percent-encodes query values, so city names with
+    // 3 days, matching the home screen's 3-day strip (and the free plan's
+    // limit). Uri.https percent-encodes query values, so city names with
     // spaces or accents (e.g. "New York", "São Paulo") produce a valid URI.
     final url = Uri.https(_host, _forecastPath, {
       'key': _apiKey,
       'q': city,
-      'days': '7',
+      'days': '3',
       'aqi': 'yes',
       'alerts': 'no',
     });

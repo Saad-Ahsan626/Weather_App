@@ -48,7 +48,14 @@ class WeatherCacheStore {
 
       final data = decoded['data'];
       if (data is! Map) return null;
-      return WeatherModel.fromJson(Map<String, dynamic>.from(data));
+      final savedAt = decoded['saved_at'];
+      return WeatherModel.fromJson(
+        Map<String, dynamic>.from(data),
+        // Marks the snapshot as cached so the UI can show its age.
+        cachedAt: savedAt is int
+            ? DateTime.fromMillisecondsSinceEpoch(savedAt)
+            : null,
+      );
     } catch (_) {
       return null;
     }

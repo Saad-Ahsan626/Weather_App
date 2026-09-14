@@ -1,5 +1,5 @@
 name: weather_app
-description: "A new Flutter project."
+description: "Room Temp — live weather plus an estimate of the temperature inside your room."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -44,6 +44,8 @@ dependencies:
   latlong2: ^0.10.1
   share_plus: ^13.3.0
   in_app_review: ^2.0.12
+  package_info_plus: ^10.2.0
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -59,21 +61,24 @@ dev_dependencies:
 
 # Launcher icon generation: `dart run flutter_launcher_icons`.
 #
-# Default launcher icon = assets/logo/4.png. Android gets both a legacy icon and
-# an adaptive icon (the artwork as the foreground over a solid dark-navy that
-# matches the art's own background, so the masked corners blend seamlessly);
-# iOS gets a fully opaque square (iOS icons may not contain alpha).
-# The in-app "App Icon" switcher (Settings) can swap to assets/logo/1–3.png via
-# Android activity-aliases; those alternates are generated as ic_launcher_1/2/3
-# from `dart run flutter_launcher_icons -f flutter_launcher_icons-<n>.yaml`.
+# Default launcher icon = branding/logo/4.png. Android gets both a legacy icon
+# and an adaptive icon (the artwork as the foreground over a solid dark-navy
+# that matches the art's own background, so the masked corners blend
+# seamlessly); iOS gets a fully opaque square (iOS icons may not contain alpha).
+# The in-app "App Icon" switcher (Settings) can swap to branding/logo/1–3.png
+# via Android activity-aliases; those alternates are generated as
+# ic_launcher_1/2/3 from
+# `dart run flutter_launcher_icons -f flutter_launcher_icons-<n>.yaml`.
+# The full-size sources live in branding/ (not bundled into the app); the
+# picker shows the small previews in assets/logo/*.webp.
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
   min_sdk_android: 21
-  image_path: "assets/logo/4.png"
+  image_path: "branding/logo/4.png"
   remove_alpha_ios: true
   adaptive_icon_background: "#232842"
-  adaptive_icon_foreground: "assets/logo/4.png"
+  adaptive_icon_foreground: "branding/logo/4.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -95,6 +100,7 @@ flutter:
     - assets/home_screen/
     - assets/room_temperature/
     - assets/logo/
+    - assets/legal/
     - .env
 
   # Inter is bundled (a variable font — Flutter maps TextStyle.fontWeight onto

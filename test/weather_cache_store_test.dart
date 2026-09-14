@@ -60,6 +60,20 @@ void main() {
     expect(restored.weeklyForecast.single.day, 'Mon');
   });
 
+  test('a restored snapshot is marked as cached with its save time', () async {
+    const query = '16.74,-92.64';
+    final before = DateTime.now();
+    await WeatherCacheStore.save(query, _sample());
+
+    expect(_sample().cachedAt, isNull); // live data carries no cache time
+    final cachedAt = (await WeatherCacheStore.read(query))!.cachedAt;
+    expect(cachedAt, isNotNull);
+    expect(
+      cachedAt!.isBefore(before.subtract(const Duration(seconds: 1))),
+      isFalse,
+    );
+  });
+
   test('read returns null for a different location (avoids wrong-city data)', () async {
     await WeatherCacheStore.save('16.74,-92.64', _sample());
     expect(await WeatherCacheStore.read('51.50,-0.12'), isNull);

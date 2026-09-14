@@ -7,8 +7,14 @@ import 'package:flutter/widgets.dart';
 /// resolution — cutting both decode time and the memory each decoded frame
 /// holds, which keeps scene cross-fades and screen opens smooth. Screen width is
 /// enough for a full-bleed portrait background.
-int backgroundCacheWidth(BuildContext context) {
-  return (MediaQuery.sizeOf(context).width *
-          MediaQuery.devicePixelRatioOf(context))
-      .round();
+///
+/// Null while the screen size is still unknown — on a cold start the first
+/// frame can build before Android reports it — so callers decode at native
+/// size for that frame instead of requesting a zero-width image.
+int? backgroundCacheWidth(BuildContext context) {
+  final int width =
+      (MediaQuery.sizeOf(context).width *
+              MediaQuery.devicePixelRatioOf(context))
+          .round();
+  return width > 0 ? width : null;
 }

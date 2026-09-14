@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 /// (see AndroidManifest.xml / MainActivity.kt) and a bundled preview asset.
 /// [LauncherIcon.four] is the shipped default (alias `IconDefault`).
 enum LauncherIcon {
-  four('IconDefault', 'assets/logo/4.png', 'Default'),
-  one('Icon1', 'assets/logo/1.png', 'Alternate 1'),
-  two('Icon2', 'assets/logo/2.png', 'Alternate 2'),
-  three('Icon3', 'assets/logo/3.png', 'Alternate 3');
+  four('IconDefault', 'assets/logo/4.webp', 'Default'),
+  one('Icon1', 'assets/logo/1.webp', 'Alternate 1'),
+  two('Icon2', 'assets/logo/2.webp', 'Alternate 2'),
+  three('Icon3', 'assets/logo/3.webp', 'Alternate 3');
 
   const LauncherIcon(this.alias, this.asset, this.label);
 
