@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+import 'package:weather_app/firebase_options.dart';
 
 /// Sends uncaught errors to Firebase Crashlytics, so crashes in the wild are
 /// visible instead of silently swallowed.
@@ -25,7 +26,9 @@ class CrashReporter {
     // development noise into the release crash list.
     if (kDebugMode) return;
     try {
-      await Firebase.initializeApp();
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
       await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
       _enabled = true;
     } catch (_) {

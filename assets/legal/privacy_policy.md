@@ -57,7 +57,3 @@ The app is not directed at children under 13, and we do not knowingly collect in
 ## Changes to this policy
 
 If this policy changes, the updated version will be published in the app and at the same address, with a new effective date.
-
-## Contact
-
-If you have questions about this policy, contact us at [CONTACT EMAIL].
