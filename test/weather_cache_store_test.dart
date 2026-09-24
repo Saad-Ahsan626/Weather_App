@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app/core/utils/weather_cache_store.dart';
@@ -77,6 +79,54 @@ void main() {
   test('read returns null for a different location (avoids wrong-city data)', () async {
     await WeatherCacheStore.save('16.74,-92.64', _sample());
     expect(await WeatherCacheStore.read('51.50,-0.12'), isNull);
+  });
+
+  // WeatherAPI's free plan caps how long its data may be cached, so a stale
+  // snapshot must not be served (or kept).
+  test('a snapshot older than maxAge is dropped, not returned', () async {
+    const query = '16.74,-92.64';
+    final tooOld = DateTime.now()
+        .subtract(WeatherCacheStore.maxAge + const Duration(minutes: 1))
+        .millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      'cached_home_weather': json.encode({
+        'query': query,
+        'saved_at': tooOld,
+        'data': _sample().toJson(),
+      }),
+    });
+
+    expect(await WeatherCacheStore.read(query), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('cached_home_weather'), isNull);
+  });
+
+  test('a snapshot within maxAge is still returned', () async {
+    const query = '16.74,-92.64';
+    final fresh = DateTime.now()
+        .subtract(WeatherCacheStore.maxAge - const Duration(minutes: 5))
+        .millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      'cached_home_weather': json.encode({
+        'query': query,
+        'saved_at': fresh,
+        'data': _sample().toJson(),
+      }),
+    });
+
+    expect((await WeatherCacheStore.read(query))?.cityName, _sample().cityName);
+  });
+
+  test('an entry with no timestamp is dropped', () async {
+    const query = '16.74,-92.64';
+    SharedPreferences.setMockInitialValues({
+      'cached_home_weather': json.encode({
+        'query': query,
+        'data': _sample().toJson(),
+      }),
+    });
+
+    expect(await WeatherCacheStore.read(query), isNull);
   });
 
   test('a newer save overwrites the previous snapshot', () async {

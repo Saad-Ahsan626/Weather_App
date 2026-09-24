@@ -39,44 +39,29 @@ class AppStrings {
   static const String onboardingNext = 'Next';
   static const String onboardingGetStarted = 'Get Started';
   static const String appName = 'Room Temp';
-  static const String onboardHeroHeadline =
-      'Everything about the weather\noutside — and the comfort inside.';
-
-  static const String onboard2Title = 'Weather Where You Are';
-  static const String onboard2Body =
-      'Automatic conditions for your exact location, with hour-by-hour and '
-      '3-day forecasts.';
-
-  static const String onboard3Title = 'Estimate Your Indoor Temp';
-  static const String onboard3Body =
-      'Set your room size, sunlight and heating or cooling — we model the '
-      'temperature inside, not just outside.';
-
-  static const String onboard4Title = 'Details, Cities & Units';
-  static const String onboard4Body =
-      'Air quality, UV, wind and sunrise graphics. Search and save cities, and '
-      'switch between °C and °F anytime.';
 
   // Home screen
   static const String hourlyForecast = 'Hourly Forecast';
   static const String weeklyForecast = '3-Day Forecast';
   static const String outdoorLabel = 'OUTDOOR';
-  static const String indoorLabel = 'INDOOR';
+  // Always says "est." — this is a modelled number, not a sensor reading.
+  static const String indoorLabel = 'INDOOR (EST.)';
   static const String indoorEstimateLabel = 'ESTIMATED INDOOR';
-  static const String genericError = 'Oops! Something went wrong.';
   static const String weatherUnavailable = 'Weather unavailable';
   // Shown on the sheet when the weather is the offline cache, e.g.
   // "Updated 3h ago".
   static String updatedAgo(String age) => 'Updated $age';
+
+  // WeatherAPI's terms require their free data to be credited by name
+  // wherever it is used, so this sits under the forecast and in Settings.
+  static const String weatherCredit = 'Weather data by WeatherAPI.com';
+  static const String weatherCreditUrl = 'https://www.weatherapi.com/';
   static const String retry = 'Retry';
 
   // Add-city sheet
   static const String addCityTitle = 'Add New City';
-  static const String cityHint = 'Enter city name';
-  static const String searchAndSave = 'Search & Save';
   static const String emptyCityError = 'Please enter a city name.';
   static const String invalidCityError = 'Please enter a valid city name.';
-  static const String cityNotFoundError = 'City not found. Please try again.';
 
   // Saved cities screen
   static const String savedCitiesTitle = 'Saved Cities';
@@ -87,7 +72,6 @@ class AppStrings {
   static String savedCityRemoved(String city) => 'Removed $city';
 
   // Search screen
-  static const String searchTitle = 'Weather';
   static const String searchHint = 'Search for a city or airport';
   static const String searchEmptyHint =
       'Search for a city to add it\nto your saved cities.';
@@ -103,35 +87,32 @@ class AppStrings {
       'The map isn\'t available right now.\nUse Search to add a city instead.';
 
   // Location gate (between splash/onboarding and the room screen)
-  static const String gateLoading = 'Getting your local weather…';
 
   // Location-permission prompt dialog shown by the gate. It re-asks instead of
   // stranding the user on an error screen, and proceeds once access is granted.
-  static const String gatePermissionTitle = 'Location Permission Required';
+  static const String gatePermissionTitle = 'Location Permission Needed';
   static const String gatePermissionMessage =
-      'You have to enable location permission to get your room temperature and '
-      'weather details. Please grant access to continue.';
+      'Allow location access and the app will use the weather where you are — '
+      'or search for a city instead.';
   static const String gateBlockedTitle = 'Enable Location in Settings';
   static const String gateBlockedMessage =
-      'Location permission is now blocked, so the system prompt can no longer '
-      'appear. Please open the app settings and allow location permission to '
-      'continue.';
+      'Location permission is blocked, so the system prompt can no longer '
+      'appear. Allow it in the app settings, or search for a city instead.';
   static const String gateServicesTitle = 'Location Is Off';
   static const String gateServicesMessage =
-      'Turn on location services to continue.';
+      'Turn on location services to use the weather where you are, or search '
+      'for a city instead.';
   static const String actionGrantAccess = 'Grant Access';
+  // Escape hatch on the location gate, so refusing location isn't a dead end.
+  static const String gateSearchInstead = 'Search a city instead';
   static const String actionOpenLocationServices = 'Open Location Settings';
-  static const String unitCelsius = 'Celsius (°C)';
-  static const String unitFahrenheit = 'Fahrenheit (°F)';
 
   // Tooltips
-  static const String tooltipHome = 'Return to Original Location';
   static const String tooltipSavedCities = 'View Saved Cities';
   static const String tooltipAddCity = 'Search and add a city';
   static const String tooltipSettings = 'Settings';
 
   // Settings drawer
-  static const String settingsTitle = 'Settings';
   static const String drawerSectionPreferences = 'PREFERENCES';
   static const String drawerSectionGeneral = 'GENERAL';
   static const String drawerTemperatureUnit = 'Temperature Unit';

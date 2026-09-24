@@ -31,8 +31,9 @@ class MapboxGeocodingRepository {
     }
   }
 
-  /// Best-effort place name for a coordinate, used to label the confirm button.
-  /// Returns null on any failure — a missing label must never block confirming.
+  /// Best-effort place name for a coordinate. Currently unused by the UI (the
+  /// map's confirm button is a fixed label), kept as the counterpart to
+  /// [search] for when a picked pin needs naming.
   Future<String?> reverseName(double lat, double lon) async {
     try {
       final body = await _service.fetchReverseBody(lon, lat);

@@ -86,6 +86,10 @@ class WeatherRepository {
     final location = _asMap(data['location']);
     final forecast = _asMap(data['forecast']);
 
+    // A 200 response without these isn't weather — better to say the service
+    // had a problem than to render a city called "" at 0°.
+    if (current.isEmpty || location.isEmpty) throw const ServerException();
+
     final List forecastDays = forecast['forecastday'] is List
         ? forecast['forecastday'] as List
         : const [];
@@ -111,12 +115,16 @@ class WeatherRepository {
       isDay,
     );
 
-    final aqiIndex = _toInt(
+    // Air quality is only reported when the payload actually carries it — a
+    // default would invent a health rating the service never gave us. Absent,
+    // it stays empty and the card shows a dash.
+    final int? aqiIndex = _toIntOrNull(
       _asMap(current['air_quality'])['gb-defra-index'],
-      1,
     );
     String aqiText;
-    if (aqiIndex <= 3) {
+    if (aqiIndex == null) {
+      aqiText = '';
+    } else if (aqiIndex <= 3) {
       aqiText = '$aqiIndex-Low Health Risk';
     } else if (aqiIndex <= 6) {
       aqiText = '$aqiIndex-Moderate Health Risk';
@@ -277,6 +285,14 @@ class WeatherRepository {
 
   static String _str(dynamic v, [String fallback = '']) =>
       v is String ? v : fallback;
+
+  /// Like [_toInt] but reports "not present" instead of substituting a value,
+  /// for readings the UI must not invent.
+  static int? _toIntOrNull(dynamic v) {
+    if (v is num) return v.isFinite ? v.toInt() : null;
+    if (v is String) return int.tryParse(v);
+    return null;
+  }
 
   static int _toInt(dynamic v, [int fallback = 0]) {
     // Guard non-finite: NaN/Infinity.toInt() throws.

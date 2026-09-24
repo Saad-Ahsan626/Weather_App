@@ -5,8 +5,9 @@
 #      keytool -genkey -v -keystore ~/roomtemp-release.jks \
 #        -keyalg RSA -keysize 2048 -validity 10000 -alias roomtemp
 # 2. Copy this file to android/key.properties and set the values below.
-# 3. `flutter build appbundle --release` will then be signed with your key;
-#    without this file the release build falls back to the debug keys.
+# 3. `flutter build appbundle --release` will then be signed with your key.
+#    Without this file a release build FAILS — it never falls back to debug
+#    keys, because Play rejects debug-signed uploads.
 
 storeFile=/absolute/path/to/roomtemp-release.jks
 storePassword=your_keystore_password

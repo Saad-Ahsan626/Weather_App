@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Approximate location only: the home coordinate is snapped to ~1 km
+         before any lookup (see LocationService), so city-level weather never
+         needs a precise fix. Asking for less also keeps the Play Data safety
+         declaration and the system prompt honest. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
 

@@ -8,8 +8,10 @@ import 'package:weather_app/core/utils/app_flow.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/routes.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
+import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/view_model/room_temp_view_model.dart';
 import 'package:weather_app/data/view_model/scene_view_model.dart';
+import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
 import 'package:sleek_circular_slider/sleek_circular_slider.dart';
@@ -86,8 +88,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
       final int currentMinutes = now.hour * 60 + now.minute;
       final int startMinutes = _startTime!.hour * 60 + _startTime!.minute;
       final int diff = currentMinutes - startMinutes;
-      // A future/mistaken start time counts as just switched on, not ~24h.
-      calculatedRuntime = diff < 0 ? 0.0 : diff.toDouble();
+      // A start time later than now means it was switched on yesterday evening
+      // (an overnight run), not that it runs into the future.
+      calculatedRuntime = (diff < 0 ? diff + 24 * 60 : diff).toDouble();
     }
 
     ref
@@ -187,7 +190,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                   ),
                   _OutdoorSummary(
                     outdoor: widget.outdoor,
-                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                    cardColor: AppColors.secondaryPurple.withValues(
+                      alpha: 0.55,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   _ChoiceSection(
@@ -200,7 +205,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     onChanged: (val) => setState(() => _roomSize = val),
                     ink: AppColors.textWhite,
                     inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
-                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                    cardColor: AppColors.secondaryPurple.withValues(
+                      alpha: 0.55,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -213,7 +220,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     onChanged: (val) => setState(() => _sunlight = val),
                     ink: AppColors.textWhite,
                     inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
-                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                    cardColor: AppColors.secondaryPurple.withValues(
+                      alpha: 0.55,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _ChoiceSection(
@@ -241,7 +250,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                     },
                     ink: AppColors.textWhite,
                     inkMuted: AppColors.textWhite.withValues(alpha: 0.7),
-                    cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                    cardColor: AppColors.secondaryPurple.withValues(
+                      alpha: 0.55,
+                    ),
                   ),
                   AnimatedSwitcher(
                     duration: AppDurations.medium,
@@ -276,7 +287,9 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
                               // glass BackdropFilters.
                               onTempChanged: (val) => _targetTemp = val,
                               onSelectTime: _pickStartTime,
-                              cardColor: AppColors.secondaryPurple.withValues(alpha: 0.55),
+                              cardColor: AppColors.secondaryPurple.withValues(
+                                alpha: 0.55,
+                              ),
                             ),
                           ),
                   ),
@@ -298,13 +311,15 @@ class _RoomTempScreenState extends ConsumerState<RoomTempScreen> {
 
 /// A frosted hero card summarising the outdoor conditions the estimate is based
 /// on: the big current temperature plus the day's range, UV, and wind.
-class _OutdoorSummary extends StatelessWidget {
+class _OutdoorSummary extends ConsumerWidget {
   final OutdoorConditions outdoor;
   final Color cardColor;
   const _OutdoorSummary({required this.outdoor, required this.cardColor});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Conditions arrive in Celsius; show them in the unit the user picked.
+    final TempUnit unit = ref.watch(tempUnitProvider);
     final bool hasRange = outdoor.highTemp > outdoor.lowTemp;
     return GlassContainer(
       borderRadius: AppRadii.xl,
@@ -349,7 +364,7 @@ class _OutdoorSummary extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${outdoor.currentTemp.round()}°',
+                    formatTemp(outdoor.currentTemp, unit),
                     style: const TextStyle(
                       color: AppColors.textWhite,
                       fontSize: 52,
@@ -370,8 +385,8 @@ class _OutdoorSummary extends StatelessWidget {
                       _InlineStat(
                         icon: Icons.thermostat_rounded,
                         text:
-                            'H:${outdoor.highTemp.round()}°   '
-                            'L:${outdoor.lowTemp.round()}°',
+                            'H:${formatTemp(outdoor.highTemp, unit)}   '
+                            'L:${formatTemp(outdoor.lowTemp, unit)}',
                       ),
                     _InlineStat(
                       icon: Icons.wb_sunny_outlined,
@@ -631,7 +646,7 @@ class _ChoiceChip extends StatelessWidget {
 /// The thermostat control shown when a heating/cooling system is selected: a
 /// circular target-temperature dial plus a "turned on at" time picker, tinted
 /// to the active system (cool blues for AC, warm oranges for a heater).
-class ThermostatMockup extends StatelessWidget {
+class ThermostatMockup extends ConsumerStatefulWidget {
   final String climateSystem;
   final double targetTemp;
   final TimeOfDay? startTime;
@@ -650,9 +665,39 @@ class ThermostatMockup extends StatelessWidget {
   });
 
   @override
+  ConsumerState<ThermostatMockup> createState() => _ThermostatMockupState();
+}
+
+class _ThermostatMockupState extends ConsumerState<ThermostatMockup> {
+  // Mirrors the dial while it is being dragged. The parent deliberately skips
+  // setState on every frame, so this is what keeps the screen-reader value (and
+  // nothing else) in step with the handle.
+  late final ValueNotifier<double> _liveTemp = ValueNotifier<double>(
+    widget.targetTemp,
+  );
+
+  @override
+  void didUpdateWidget(covariant ThermostatMockup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.targetTemp != widget.targetTemp) {
+      _liveTemp.value = widget.targetTemp;
+    }
+  }
+
+  @override
+  void dispose() {
+    _liveTemp.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final climateSystem = widget.climateSystem;
     if (climateSystem == 'None') return const SizedBox.shrink();
 
+    // The dial works in Celsius (what the model expects) and is labelled in
+    // whichever unit the user picked.
+    final TempUnit unit = ref.watch(tempUnitProvider);
     final bool isAC = climateSystem == 'Air Conditioner';
     final List<Color> accent = isAC
         ? const [Colors.cyanAccent, Colors.blueAccent]
@@ -666,7 +711,7 @@ class ThermostatMockup extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.xxl),
       // A translucent dark glass so the blurred scene shows through, while the
       // strong blur keeps the white dial/labels legible on bright backgrounds.
-      color: cardColor,
+      color: widget.cardColor,
       child: Column(
         children: [
           Row(
@@ -686,15 +731,20 @@ class ThermostatMockup extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxl),
           // The circular slider is a custom pan control with no built-in
-          // semantics; announce its label and current value to screen readers.
-          Semantics(
-            slider: true,
-            label: '$climateSystem target temperature',
-            value: '${targetTemp.round()}°',
+          // semantics; announce its label and current value to screen readers,
+          // and keep that value live as the handle moves.
+          ValueListenableBuilder<double>(
+            valueListenable: _liveTemp,
+            builder: (context, live, child) => Semantics(
+              slider: true,
+              label: '$climateSystem target temperature',
+              value: formatTemp(live, unit),
+              child: child,
+            ),
             child: SleekCircularSlider(
               min: minTemp,
               max: _kMaxTemp,
-              initialValue: targetTemp,
+              initialValue: widget.targetTemp,
               appearance: CircularSliderAppearance(
                 size: 200,
                 customWidths: CustomSliderWidths(
@@ -714,10 +764,13 @@ class ThermostatMockup extends StatelessWidget {
                     fontSize: 48,
                     fontWeight: FontWeight.w200,
                   ),
-                  modifier: (double value) => '${value.round()}°',
+                  modifier: (double value) => formatTemp(value, unit),
                 ),
               ),
-              onChange: onTempChanged,
+              onChange: (value) {
+                _liveTemp.value = value;
+                widget.onTempChanged(value);
+              },
             ),
           ),
           Text(
@@ -741,7 +794,7 @@ class ThermostatMockup extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           InkWell(
-            onTap: onSelectTime,
+            onTap: widget.onSelectTime,
             borderRadius: BorderRadius.circular(AppRadii.md),
             child: Container(
               padding: const EdgeInsets.symmetric(
@@ -759,8 +812,8 @@ class ThermostatMockup extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    startTime != null
-                        ? startTime!.format(context)
+                    widget.startTime != null
+                        ? widget.startTime!.format(context)
                         : AppStrings.selectStartTime,
                     style: const TextStyle(
                       color: AppColors.textWhite,

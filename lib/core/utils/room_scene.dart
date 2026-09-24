@@ -39,7 +39,8 @@ RoomScene _light(String file) => RoomScene(
   background: '$_dir/$file',
   isLight: true,
   ink: _darkInk,
-  inkMuted: _darkInk.withValues(alpha: 0.6),
+  // See home_scene.dart: dark ink needs the extra opacity on bright art.
+  inkMuted: _darkInk.withValues(alpha: 0.85),
   cardColor: Colors.white.withValues(alpha: 0.32),
 );
 

@@ -66,11 +66,14 @@ the location you're viewing.
 - **City search** — look up any city; input is validated and accent‑tolerant
   (e.g. "Washington, D.C.", "San Cristóbal").
 - **Map picker** — an alternative to typing: pan a map to drop a pin and add that
-  place, with Mapbox forward/reverse geocoding to name it.
+  place, with Mapbox geocoding to search for an area.
 - **Saved cities** — add, switch between, and swipe‑to‑delete (with undo)
   favourites; persisted across launches.
-- **Instant home return** — a cached home snapshot shows immediately while a fresh
-  copy loads quietly in the background.
+- **Instant home return** — a recent home snapshot shows immediately while a
+  fresh copy loads quietly in the background; anything older than the cache
+  window is re-fetched instead of being shown as current.
+- **No location, no dead end** — declining location lets you pick a city by
+  hand, and that choice is remembered as your location.
 
 ### 🎨 Experience & UI
 
@@ -220,7 +223,7 @@ test/                     # thermal model, scene mapping, widget & overflow guar
    ```
 
 > **Location:** the app requests when‑in‑use location to resolve your home city.
-> Android (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` / `INTERNET`) and iOS
+> Android (`ACCESS_COARSE_LOCATION` / `INTERNET`) and iOS
 > (`NSLocationWhenInUseUsageDescription`) permissions are already declared.
 
 ---
@@ -253,7 +256,54 @@ The suite covers:
 - **Widgets** — the primary button.
 - **Overflow guards** — onboarding across sizes × text scales, and the data‑dense
   screens (home in data/loading/error states, room, and search) across a matrix of
-  phone sizes and accessibility text scales.
+  phone **and tablet** sizes (portrait + landscape) and accessibility text scales.
+- **Forecast sheet** — its resting height keeps the forecast strip and the Air
+  Quality title on screen, and the reading below them off it, across that same
+  matrix and every navigation‑bar inset.
+
+---
+
+## Releasing (Google Play)
+
+### Versioning
+
+`pubspec.yaml`'s `version: <name>+<code>` drives both Android values:
+`versionName` (shown to users) and `versionCode` (Play's upload counter).
+
+- **Bump `+<code>` for every upload**, including re‑uploads of the same build —
+  Play rejects a version code it has already seen.
+- Bump `<name>` when users should see a new version number.
+- The in‑app version (Settings footer, About) reads `<name>` from the installed
+  package, so it follows this file automatically.
+
+```
+version: 1.0.0+1   # first upload
+version: 1.0.1+2   # next release
+```
+
+### Build
+
+Release signing comes from `android/key.properties` (see
+`android/key.properties.example`); without it the build uses debug keys, which
+Play rejects.
+
+```bash
+flutter analyze
+flutter test
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+```
+
+Upload `build/app/outputs/bundle/release/app-release.aab`. Keep the
+`build/symbols` folder for that release: it is what turns an obfuscated Dart
+stack trace back into readable code (`flutter symbolize`). The Android mapping
+file is uploaded to Crashlytics by the Gradle plugin automatically.
+
+### Crash reporting
+
+Crashlytics only reports once `android/app/google-services.json` (from
+`flutterfire configure`) is present; see `lib/core/error/crash_reporter.dart`.
+Reporting is release‑only, and the privacy policy in
+`assets/legal/privacy_policy.md` already describes it.
 
 ---
 
@@ -261,10 +311,18 @@ The suite covers:
 
 - The splash's day/night look comes from the device clock, so it can briefly
   differ from the location's actual day/night before the first fetch resolves.
-- Sun‑position and hourly "now" markers use the device clock, so a saved city in a
-  very different timezone can be slightly off.
-- The estimate is computed from a snapshot at calculation time; refreshing the
-  weather later doesn't re‑run it automatically.
+- Sun‑position markers use the device clock, so a saved city in a very different
+  timezone can be slightly off.
+- The "now" highlight in the hourly strip is fixed when the data is fetched, so
+  on a snapshot served from the cache it can point at the previous hour. Data is
+  never shown for longer than the cache window (60 minutes), and returning to
+  the app re‑fetches anything older.
+- The icon set has five pieces of art, so clear and cloudy conditions share the
+  nearest available glyph (a sun‑behind‑cloud with rain). New art is needed to
+  fix this, not code.
+- Declining location is supported (pick a city by hand), but with no location
+  *and* no connection there is nothing to show — the screen waits for one or the
+  other.
 
 ---
 

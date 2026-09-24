@@ -10,6 +10,7 @@ import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/data/models/city_suggestion.dart';
+import 'package:weather_app/data/view_model/location_mode_view_model.dart';
 import 'package:weather_app/data/view_model/saved_cities_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/saved_cities_screen.dart';
@@ -95,9 +96,14 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
   /// Loads weather for [query], and on success saves [save] and returns to home.
   Future<void> _load({required String query, required String save}) async {
     setState(() => _isLoading = true);
-    final error = await ref
-        .read(weatherViewModelProvider.notifier)
-        .fetchWeatherForCity(query);
+    final error = ref.read(locationModeProvider) is ManualPending
+        // Reached from the location screen, where the user declined location:
+        // this city becomes the startup location rather than a one-off search,
+        // so nothing later replaces it with a GPS result.
+        ? await _adoptAsLocation(query)
+        : await ref
+              .read(weatherViewModelProvider.notifier)
+              .fetchWeatherForCity(query);
     if (!mounted) return;
     setState(() => _isLoading = false);
 
@@ -111,6 +117,19 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
       Navigator.pop(context); // back to home, now showing the picked city
     } else {
       _showError(error.message);
+    }
+  }
+
+  /// Makes [query] the app's location and waits for its weather. On failure the
+  /// mode goes back to "choosing", so a bad city can't strand the app.
+  Future<AppException?> _adoptAsLocation(String query) async {
+    ref.read(locationModeProvider.notifier).useCity(query);
+    try {
+      await ref.read(weatherViewModelProvider.future);
+      return null;
+    } catch (e) {
+      if (mounted) ref.read(locationModeProvider.notifier).chooseManually();
+      return asAppException(e);
     }
   }
 
@@ -134,9 +153,7 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const SavedCitiesScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const SavedCitiesScreen()),
           );
         },
         child: const Icon(CupertinoIcons.list_bullet, color: Colors.white),
@@ -246,10 +263,7 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
           decoration: BoxDecoration(
             gradient: selected
                 ? const LinearGradient(
-                    colors: [
-                      AppColors.primaryPurple,
-                      AppColors.accentPurple,
-                    ],
+                    colors: [AppColors.primaryPurple, AppColors.accentPurple],
                   )
                 : null,
             borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -341,7 +355,11 @@ class _CitySearchScreenState extends ConsumerState<CitySearchScreen> {
             const Text(
               AppStrings.searchEmptyHint,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white54, fontSize: 15, height: 1.4),
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 15,
+                height: 1.4,
+              ),
             ),
           ],
         ),

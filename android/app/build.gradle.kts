@@ -8,16 +8,44 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Crash reporting. Both plugins need android/app/google-services.json, which
+// comes from the Firebase console (`flutterfire configure`) and is kept out of
+// a fresh clone. Applying them only when that file exists means the app still
+// builds without it — Crashlytics simply stays off at runtime (see
+// lib/core/error/crash_reporter.dart). The Crashlytics plugin also uploads the
+// R8 mapping file, so release stack traces are readable.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 // Release signing is read from android/key.properties, which is kept out of
-// version control (see android/key.properties.example for the format). When that
-// file is absent — a fresh clone, or CI without the signing secrets — the release
-// build falls back to the debug keys so `flutter build/run --release` still works
-// locally; a real signed release requires the keystore + key.properties present.
+// version control (see android/key.properties.example for the format).
+//
+// Without it a release build FAILS rather than quietly falling back to the
+// debug keys: a debug-signed artifact is rejected by Play, and one that slips
+// through cannot be updated by the real key afterwards. Debug and profile
+// builds are unaffected, so a fresh clone still runs.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseSigning = keystorePropertiesFile.exists()
 if (hasReleaseSigning) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+} else {
+    gradle.taskGraph.whenReady {
+        val buildsRelease = allTasks.any { task ->
+            val name = task.name
+            (name.startsWith("assemble") || name.startsWith("bundle") || name.startsWith("package")) &&
+                name.contains("Release")
+        }
+        if (buildsRelease) {
+            throw GradleException(
+                "Release signing is not configured: android/key.properties is missing.\n" +
+                    "Copy android/key.properties.example, point it at your upload keystore, " +
+                    "and build again (see README > Releasing).",
+            )
+        }
+    }
 }
 
 android {
@@ -57,12 +85,10 @@ android {
 
     buildTypes {
         release {
-            // Use the real release keystore when key.properties is present;
-            // otherwise fall back to debug keys so local release builds still run.
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Only ever the real upload key. When it is missing the build has
+            // already failed above, so there is no debug-signed fallback.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }

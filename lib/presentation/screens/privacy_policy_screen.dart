@@ -7,10 +7,19 @@ import 'package:weather_app/core/theme/app_dimens.dart';
 /// Shows the bundled privacy policy (`assets/legal/privacy_policy.md`) — the
 /// same file that is hosted for the Play Console listing, so the in-app copy
 /// and the public one can't drift apart.
-class PrivacyPolicyScreen extends StatelessWidget {
+class PrivacyPolicyScreen extends StatefulWidget {
   const PrivacyPolicyScreen({super.key});
 
+  @override
+  State<PrivacyPolicyScreen> createState() => _PrivacyPolicyScreenState();
+}
+
+class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
   static const String _asset = 'assets/legal/privacy_policy.md';
+
+  // Started once: creating this inside build() re-read the file and restarted
+  // the spinner on every rebuild.
+  late final Future<String> _policy = rootBundle.loadString(_asset);
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +35,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         ),
       ),
       body: FutureBuilder<String>(
-        future: rootBundle.loadString(_asset),
+        future: _policy,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(

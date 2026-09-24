@@ -116,11 +116,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
           right: AppSpacing.lg,
           child: _searchArea(),
         ),
-        Positioned(
-          right: AppSpacing.lg,
-          bottom: 156,
-          child: _zoomControls(),
-        ),
+        Positioned(right: AppSpacing.lg, bottom: 156, child: _zoomControls()),
         Positioned(
           left: AppSpacing.lg,
           right: AppSpacing.lg,
@@ -180,28 +176,33 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _zoomButton(CupertinoIcons.add, () => _zoomBy(1)),
+            _zoomButton(CupertinoIcons.add, 'Zoom in', () => _zoomBy(1)),
             Container(
               height: 1,
               width: 28,
               color: Colors.white.withValues(alpha: 0.12),
             ),
-            _zoomButton(CupertinoIcons.minus, () => _zoomBy(-1)),
+            _zoomButton(CupertinoIcons.minus, 'Zoom out', () => _zoomBy(-1)),
           ],
         ),
       ),
     );
   }
 
-  Widget _zoomButton(IconData icon, VoidCallback onTap) {
+  Widget _zoomButton(IconData icon, String label, VoidCallback onTap) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        child: SizedBox(
-          width: 46,
-          height: 46,
-          child: Icon(icon, color: Colors.white, size: 22),
+        // Icon-only control: without this a screen reader announces nothing.
+        child: Semantics(
+          button: true,
+          label: label,
+          child: SizedBox(
+            width: 46,
+            height: 46,
+            child: Icon(icon, color: Colors.white, size: 22),
+          ),
         ),
       ),
     );
@@ -219,7 +220,11 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
             size: 44,
             color: AppColors.accentPurple,
             shadows: [
-              Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 3)),
+              Shadow(
+                color: Colors.black54,
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
             ],
           ),
         ),
@@ -292,8 +297,7 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
             return ListView.separated(
               padding: EdgeInsets.zero,
               shrinkWrap: true,
-              keyboardDismissBehavior:
-                  ScrollViewKeyboardDismissBehavior.onDrag,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemCount: list.length,
               separatorBuilder: (_, _) => Divider(
                 height: 1,
@@ -402,20 +406,28 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
     );
   }
 
-  // Mapbox's terms require visible "© Mapbox" and "© OpenStreetMap" credits
-  // plus an "Improve this map" link wherever its map tiles are shown. Kept
-  // left-aligned so it stays clear of the zoom controls on the right.
+  /// Mapbox's feedback link, carrying the camera so a report lands on the spot
+  /// the user is looking at (docs.mapbox.com/help/getting-started/attribution).
+  String _feedbackUrl() {
+    final camera = _mapController.camera;
+    return 'https://apps.mapbox.com/feedback/#/'
+        '${camera.center.longitude.toStringAsFixed(5)}/'
+        '${camera.center.latitude.toStringAsFixed(5)}/'
+        '${camera.zoom.round()}';
+  }
+
+  // Mapbox's terms require its logo plus visible "© Mapbox" and
+  // "© OpenStreetMap" credits and an "Improve this map" link wherever its map
+  // tiles are shown. Kept left-aligned so it stays clear of the zoom controls.
   Widget _attribution() {
     const style = TextStyle(
       color: Colors.white,
       fontSize: 11.5,
       fontWeight: FontWeight.w500,
     );
-    Widget link(String label, String url) => InkWell(
-      onTap: () => launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      ),
+    Widget link(String label, String Function() url) => InkWell(
+      onTap: () =>
+          launchUrl(Uri.parse(url()), mode: LaunchMode.externalApplication),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
         child: Text(label, style: style),
@@ -430,11 +442,26 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
           borderRadius: BorderRadius.circular(AppRadii.sm),
         ),
         child: Wrap(
-          spacing: AppSpacing.md,
+          // Tight enough to stay on one line on a narrow phone; it wraps
+          // rather than clipping if the text ever outgrows the width.
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            link('© Mapbox', 'https://www.mapbox.com/about/maps/'),
-            link('© OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
-            link('Improve this map', 'https://www.mapbox.com/map-feedback/'),
+            // The official wordmark, required alongside the text credits —
+            // Mapbox's light-on-dark variant (from the logo they ship in
+            // mapbox-gl.css), which suits this dark pill. If the asset ever
+            // goes missing the text credits still show, not a broken image.
+            Image.asset(
+              'assets/legal/mapbox_logo.png',
+              height: 14,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+            link('© Mapbox', () => 'https://www.mapbox.com/about/maps/'),
+            link(
+              '© OpenStreetMap',
+              () => 'https://www.openstreetmap.org/copyright',
+            ),
+            link('Improve this map', _feedbackUrl),
           ],
         ),
       ),
@@ -457,7 +484,11 @@ class _MapLocationPickerState extends ConsumerState<MapLocationPicker> {
             const Text(
               AppStrings.mapUnavailable,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 15, height: 1.4),
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 15,
+                height: 1.4,
+              ),
             ),
           ],
         ),

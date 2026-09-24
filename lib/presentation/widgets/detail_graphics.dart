@@ -63,6 +63,11 @@ class WindCompass extends StatelessWidget {
           aspectRatio: 1,
           child: CustomPaint(
             painter: _WindCompassPainter(
+              // Canvas text ignores text scaling unless it is passed in;
+              // clamped because these labels sit in a fixed-size dial.
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
               degree: degree,
               speedLabel: speedLabel,
             ),
@@ -76,8 +81,13 @@ class WindCompass extends StatelessWidget {
 class _WindCompassPainter extends CustomPainter {
   final int degree;
   final String speedLabel;
+  final TextScaler textScaler;
 
-  _WindCompassPainter({required this.degree, required this.speedLabel});
+  _WindCompassPainter({
+    required this.degree,
+    required this.speedLabel,
+    required this.textScaler,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -162,6 +172,9 @@ class _WindCompassPainter extends CustomPainter {
     bool multiline = false,
   }) {
     final tp = TextPainter(
+      // Canvas text doesn't inherit text scaling; clamped because these labels
+      // sit inside fixed-size dials.
+      textScaler: textScaler,
       text: TextSpan(
         text: text,
         style: TextStyle(
@@ -179,7 +192,9 @@ class _WindCompassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WindCompassPainter old) =>
-      old.degree != degree || old.speedLabel != speedLabel;
+      old.textScaler != textScaler ||
+      old.degree != degree ||
+      old.speedLabel != speedLabel;
 }
 
 /// Radial tick gauge marking the current barometric pressure on a
@@ -198,7 +213,12 @@ class PressureGauge extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: 1,
           child: CustomPaint(
-            painter: _PressureGaugePainter(pressure: pressure),
+            painter: _PressureGaugePainter(
+              pressure: pressure,
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
+            ),
           ),
         ),
       ),
@@ -208,7 +228,8 @@ class PressureGauge extends StatelessWidget {
 
 class _PressureGaugePainter extends CustomPainter {
   final int pressure;
-  _PressureGaugePainter({required this.pressure});
+  final TextScaler textScaler;
+  _PressureGaugePainter({required this.pressure, required this.textScaler});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -264,7 +285,8 @@ class _PressureGaugePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PressureGaugePainter old) => old.pressure != pressure;
+  bool shouldRepaint(_PressureGaugePainter old) =>
+      old.pressure != pressure || old.textScaler != textScaler;
 }
 
 /// Sun-path arc with a marker showing how far through the day it is between

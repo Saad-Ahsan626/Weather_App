@@ -59,7 +59,9 @@ const Color _sunnyAccent = Color(0xFF6A54B8); // warm purple
 const Color _rainAccent = Color(0xFF33496F); // storm blue
 const Color _snowAccent = Color(0xFF3E5680); // cool steel blue
 const Color _fogAccent = Color(0xFF474D63); // slate
-const Color _smokeAccent = Color(0xFF4E4A63); // hazy purple-grey (echoes the house)
+const Color _smokeAccent = Color(
+  0xFF4E4A63,
+); // hazy purple-grey (echoes the house)
 const Color _nightAccent = Color(0xFF3E2E7E); // deep purple
 const Color _cloudyDayAccent = Color(0xFF4F5B82); // overcast slate blue
 const Color _cloudyNightAccent = Color(0xFF313A63); // deep overcast blue
@@ -73,7 +75,11 @@ HomeScene _scene(
 }) => HomeScene(
   background: '$_dir/$file',
   foreground: ink,
-  foregroundMuted: ink.withValues(alpha: 0.6),
+  // Dark ink sits on bright skies where 60% washed out to ~3.2:1 contrast;
+  // white ink on the dark scenes already clears the bar at 60%.
+  foregroundMuted: ink.withValues(
+    alpha: ink.computeLuminance() < 0.5 ? 0.85 : 0.6,
+  ),
   sheetColor: accent.withValues(alpha: 0.42),
   cardColor: accent,
   contentAnchor: anchor,
@@ -106,13 +112,7 @@ HomeScene homeSceneFor(String condition, bool isDay) {
           ? _scene('cloudy_day.jpeg', _darkInk, _cloudyDayAccent, 0.32)
           : _scene('cloudy_night.jpeg', Colors.white, _cloudyNightAccent, 0.33);
     case WeatherSceneKind.night:
-      return _scene(
-        'night.jpeg',
-        Colors.white,
-        _nightAccent,
-        0.30,
-        zoom: 1.15,
-      );
+      return _scene('night.jpeg', Colors.white, _nightAccent, 0.30, zoom: 1.15);
     case WeatherSceneKind.clearDay:
       return _scene('sunny.jpeg', _darkInk, _sunnyAccent, 0.30);
   }

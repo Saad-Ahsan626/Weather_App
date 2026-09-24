@@ -25,8 +25,8 @@ void main() {
 
   const List<String> slideMarkers = [
     'Live Weather', // slide 1 feature
-    'Local & Accurate', // slide 2 feature
-    'Energy Smart', // slide 3 feature
+    'Local Conditions', // slide 2 feature
+    'Plan Ahead', // slide 3 feature
     'Multiple Cities', // slide 4 feature
   ];
 

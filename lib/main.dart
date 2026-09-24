@@ -4,13 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:weather_app/core/constants/app_strings.dart';
+import 'package:weather_app/core/error/crash_reporter.dart';
 import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_theme.dart';
 import 'package:weather_app/core/utils/app_flow.dart';
+import 'package:weather_app/core/utils/map_tile_cache.dart';
 import 'package:weather_app/core/utils/routes.dart';
+import 'package:weather_app/data/view_model/location_mode_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   // Replace the framework's default red/grey error box with a calm, on-brand
@@ -25,13 +29,17 @@ Future<void> main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
 
+      // Crash reporting, when Firebase is configured (see CrashReporter).
+      await CrashReporter.init();
+
+      // Map tiles may only be cached on a device for 30 days (Mapbox's terms).
+      unawaited(MapTileCache.enforceRetention());
+
       // Framework (build/layout/paint) errors: keep the normal presentation
-      // (which logs them), then forward to a crash reporter in release.
+      // (which logs them), then forward to the crash reporter in release.
       FlutterError.onError = (FlutterErrorDetails details) {
         FlutterError.presentError(details);
-        if (kReleaseMode) {
-          // TODO: forward `details` to a crash reporter (Crashlytics/Sentry).
-        }
+        CrashReporter.recordFlutterError(details);
       };
 
       // Uncaught async errors surfaced by the engine (e.g. from a Future with no
@@ -39,7 +47,7 @@ Future<void> main() async {
       // crash the whole app.
       WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
         debugPrint('Uncaught platform error: $error\n$stack');
-        // TODO: forward (error, stack) to a crash reporter.
+        CrashReporter.recordError(error, stack);
         return true;
       };
 
@@ -47,19 +55,59 @@ Future<void> main() async {
       // backgrounds reach the very edges of the screen.
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
+      // The screens are designed portrait-first, so phones stay portrait.
+      // Android 16 ignores this on large screens (tablets, foldables), which is
+      // why those sizes — landscape included — are covered by the layout tests.
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+      ]);
+
       try {
         await dotenv.load(fileName: ".env");
       } catch (_) {}
 
-      runApp(const ProviderScope(child: MyApp()));
+      // Restored here, not inside the provider: loading it asynchronously would
+      // race the first read of the weather provider, and losing that race is
+      // what fires a location prompt at someone who declined location.
+      final LocationMode startupMode = await _restoreLocationMode();
+
+      runApp(
+        ProviderScope(
+          overrides: [
+            initialLocationModeProvider.overrideWithValue(startupMode),
+          ],
+          retry: noProviderRetry,
+          child: const MyApp(),
+        ),
+      );
     },
     (Object error, StackTrace stack) {
       // Errors that escape to the zone (e.g. from third-party async code that
       // doesn't route through the platform dispatcher).
       debugPrint('Uncaught zone error: $error\n$stack');
-      // TODO: forward (error, stack) to a crash reporter.
+      CrashReporter.recordError(error, stack);
     },
   );
+}
+
+/// Riverpod 3 retries a failed provider build about ten times with backoff, and
+/// reports "loading" throughout — which turns every error (offline, declined
+/// location) into a minute of blank skeleton instead of a message. Returning
+/// null disables that: failures surface immediately and the UI offers a retry.
+/// Shared with the tests so they exercise the app's real policy.
+Duration? noProviderRetry(int retryCount, Object error) => null;
+
+/// Reads back the city the user picked by hand instead of sharing location.
+/// Falls back to the device location on any storage problem.
+Future<LocationMode> _restoreLocationMode() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final city = prefs.getString(manualCityPrefsKey);
+    if (city != null && city.isNotEmpty) return ManualCity(city);
+  } catch (_) {
+    // Non-fatal: fall through to the device location.
+  }
+  return const AutoLocation();
 }
 
 class MyApp extends ConsumerStatefulWidget {

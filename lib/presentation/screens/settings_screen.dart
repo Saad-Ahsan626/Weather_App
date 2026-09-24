@@ -17,6 +17,7 @@ import 'package:weather_app/data/view_model/weather_view_model.dart';
 import 'package:weather_app/presentation/screens/privacy_policy_screen.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/widgets/app_icon_picker.dart';
+import 'package:weather_app/presentation/widgets/weather_credit.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -170,15 +171,15 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  /// Opens the store listing. Deliberately NOT the in-app review flow: Google
+  /// asks that it never be triggered from a button, and its quota means a tap
+  /// would often do nothing at all.
   Future<void> _rateApp() async {
-    final review = InAppReview.instance;
     try {
-      if (await review.isAvailable()) {
-        await review.requestReview();
-      } else {
-        await review.openStoreListing();
-      }
-    } catch (_) {}
+      await InAppReview.instance.openStoreListing();
+    } catch (_) {
+      // Nothing useful to say if the store can't be opened.
+    }
   }
 
   Future<void> _shareApp() {
@@ -512,21 +513,32 @@ class _SettingsFooter extends ConsumerWidget {
         AppSpacing.xl,
         AppSpacing.xl,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.cloud_outlined,
-            size: 15,
-            color: Colors.white.withValues(alpha: 0.4),
+          Row(
+            children: [
+              Icon(
+                Icons.cloud_outlined,
+                size: 15,
+                color: Colors.white.withValues(alpha: 0.4),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                version,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.4),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            version,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.4),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
+          // Required credit for the weather source (WeatherAPI's terms).
+          Padding(
+            padding: const EdgeInsets.only(left: 15),
+            child: WeatherCredit(color: Colors.white.withValues(alpha: 0.4)),
           ),
         ],
       ),

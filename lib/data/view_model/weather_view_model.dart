@@ -9,6 +9,7 @@ import 'package:weather_app/data/models/map_place.dart';
 import 'package:weather_app/data/models/weather_model.dart';
 import 'package:weather_app/data/repository/mapbox_geocoding_repository.dart';
 import 'package:weather_app/data/repository/weather_repository.dart';
+import 'package:weather_app/data/view_model/location_mode_view_model.dart';
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   return WeatherRepository();
@@ -37,6 +38,13 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   // instantly while a fresh copy loads in the background from [_homeQuery].
   WeatherModel? _homeWeather;
 
+  // When [_homeWeather] was fetched, and when whatever is on screen now was.
+  // Weather is only allowed to be shown while it is younger than
+  // [WeatherCacheStore.maxAge] — the same limit the on-disk cache obeys —
+  // otherwise hours-old conditions could pass for live ones.
+  DateTime? _homeWeatherAt;
+  DateTime? _currentWeatherAt;
+
   /// The stable anchored query for the user's home location, or null until it
   /// has been resolved. The home screen's city pager uses it as page 0's key.
   String? get homeQuery => _homeQuery;
@@ -53,7 +61,19 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
 
   @override
   Future<WeatherModel> build() async {
-    return _fetchInitialWeather();
+    // The mode decides where the first city comes from. Crucially, a user who
+    // declined location never reaches the GPS path — simply reading this
+    // provider used to be enough to trigger a system permission prompt.
+    switch (ref.watch(locationModeProvider)) {
+      case AutoLocation():
+        return _fetchInitialWeather();
+      case ManualCity(:final query):
+        return _loadHome(query);
+      case ManualPending():
+        // A city is being chosen right now. Stay idle — picking one changes the
+        // mode, which rebuilds this provider with that city.
+        return Completer<WeatherModel>().future;
+    }
   }
 
   Future<WeatherModel> _fetchInitialWeather() async {
@@ -65,12 +85,16 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     // the home location resolves to the same place name on every fetch instead
     // of flipping to a neighbour.
     final query = await locationService.resolveHomeQuery();
+    return _loadHome(query);
+  }
+
+  /// Loads [query] as the home city, falling back to the on-disk snapshot when
+  /// the network fails. Used for both the GPS-resolved coordinate and a
+  /// hand-picked city — whichever is acting as "home".
+  Future<WeatherModel> _loadHome(String query) async {
     try {
       final data = await _fetchWeather(query);
-      _homeQuery = query;
-      homeCity = data.cityName;
-      _homeWeather = data;
-      currentQuery = query;
+      _adoptHome(query, data, DateTime.now());
       // Persist the fresh snapshot so a later offline cold start can fall back
       // to it (below) instead of showing an error.
       unawaited(WeatherCacheStore.save(query, data));
@@ -78,17 +102,25 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     } catch (e) {
       // Offline or the service failed: fall back to the last cached snapshot for
       // this home location so the app still opens with real, last-known
-      // conditions. Only when there's nothing cached does the error propagate.
+      // conditions. The store only returns snapshots inside its age limit, so
+      // this can't resurrect stale weather. Only when there's nothing cached
+      // does the error propagate.
       final cached = await WeatherCacheStore.read(query);
       if (cached != null) {
-        _homeQuery = query;
-        homeCity = cached.cityName;
-        _homeWeather = cached;
-        currentQuery = query;
+        _adoptHome(query, cached, cached.cachedAt ?? DateTime.now());
         return cached;
       }
       rethrow;
     }
+  }
+
+  void _adoptHome(String query, WeatherModel data, DateTime fetchedAt) {
+    _homeQuery = query;
+    homeCity = data.cityName;
+    _homeWeather = data;
+    _homeWeatherAt = fetchedAt;
+    currentQuery = query;
+    _currentWeatherAt = fetchedAt;
   }
 
   /// Adopts an already-loaded city as the current one, without re-fetching.
@@ -101,13 +133,48 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   void showCity(String query, WeatherModel weather) {
     _requestToken++;
     currentQuery = query;
-    if (query == _homeQuery) _homeWeather = weather;
+    final DateTime at = weather.cachedAt ?? DateTime.now();
+    _currentWeatherAt = at;
+    if (query == _homeQuery) {
+      _homeWeather = weather;
+      _homeWeatherAt = at;
+    }
     state = AsyncValue.data(weather);
   }
 
   Future<WeatherModel> _fetchWeather(String query) async {
     final repository = ref.read(weatherRepositoryProvider);
     return await repository.getWeatherForCity(query);
+  }
+
+  /// Whether weather fetched at [at] may still be shown as current. Matches the
+  /// on-disk cache's limit so memory and disk age out together.
+  bool _isFresh(DateTime? at) =>
+      at != null && DateTime.now().difference(at) <= WeatherCacheStore.maxAge;
+
+  /// Reloads "home" — the device location, or the hand-picked city standing in
+  /// for it.
+  Future<WeatherModel> _reloadHome() {
+    final mode = ref.read(locationModeProvider);
+    if (mode is ManualCity) return _loadHome(mode.query);
+    return _fetchInitialWeather();
+  }
+
+  /// Puts back the weather that was on screen when a superseded request had
+  /// already swapped it for a spinner — otherwise a request that is overtaken
+  /// and then fails leaves the UI loading forever.
+  void _restoreIfStillLoading(AsyncValue<WeatherModel> previous) {
+    if (state.isLoading && previous is AsyncData<WeatherModel>) {
+      state = previous;
+    }
+  }
+
+  /// Re-fetches the displayed city if it has aged past the freshness window.
+  /// Called when the app comes back to the foreground, so weather left on
+  /// screen for hours is never silently passed off as current.
+  Future<void> refreshIfStale() async {
+    if (_currentWeatherAt == null || _isFresh(_currentWeatherAt)) return;
+    await refreshCurrent();
   }
 
   /// Loads weather for a searched city. On success the state updates to the new
@@ -121,6 +188,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       // Drop the result if a newer request superseded this one mid-flight.
       if (token != _requestToken) return null;
       currentQuery = query;
+      _currentWeatherAt = DateTime.now();
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
@@ -140,30 +208,40 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
   /// synchronously, preserving the weather already on screen on failure and
   /// returning the typed error for the caller to surface.
   Future<AppException?> fetchWeatherForCurrentLocation() async {
-    // Fast path: show the cached home snapshot immediately, then silently refresh
-    // it from the stable anchored coordinate. Bump the token so any in-flight
-    // search can't overwrite the home data a moment later.
-    if (_homeWeather != null && _homeQuery != null) {
+    // Fast path: show the home snapshot immediately, then silently refresh it
+    // from the stable anchored coordinate. Only while that snapshot is still
+    // inside the freshness window — older than that it would be presenting
+    // hours-old conditions as current, so it is reloaded properly instead.
+    if (_homeWeather != null &&
+        _homeQuery != null &&
+        _isFresh(_homeWeatherAt)) {
       final token = ++_requestToken;
       currentQuery = _homeQuery;
+      _currentWeatherAt = _homeWeatherAt;
       state = AsyncValue.data(_homeWeather!);
       unawaited(_refreshHome(token));
       return null;
     }
 
-    // No cached home yet (the initial GPS/weather load failed): take a token so a
-    // newer request (e.g. a city search started while this is in flight)
-    // supersedes this one instead of clobbering it on return.
+    // Nothing fresh to show (first load failed, or the snapshot aged out): take
+    // a token so a newer request (e.g. a city search started while this is in
+    // flight) supersedes this one instead of clobbering it on return.
     final token = ++_requestToken;
     final previous = state;
     state = const AsyncValue.loading();
     try {
-      final data = await _fetchInitialWeather();
-      if (token != _requestToken) return null;
+      final data = await _reloadHome();
+      if (token != _requestToken) {
+        _restoreIfStillLoading(previous);
+        return null;
+      }
       state = AsyncValue.data(data);
       return null;
     } catch (e) {
-      if (token != _requestToken) return null;
+      if (token != _requestToken) {
+        _restoreIfStillLoading(previous);
+        return null;
+      }
       final failure = asAppException(e);
       if (previous is AsyncData<WeatherModel>) {
         state = previous; // keep the weather that was already displayed
@@ -182,9 +260,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
     try {
       final data = await _fetchWeather(_homeQuery!);
       if (token != _requestToken) return;
-      _homeWeather = data;
-      homeCity = data.cityName;
-      currentQuery = _homeQuery;
+      _adoptHome(_homeQuery!, data, DateTime.now());
       unawaited(WeatherCacheStore.save(_homeQuery!, data));
       state = AsyncValue.data(data);
     } catch (_) {
@@ -206,9 +282,7 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       try {
         final data = await _fetchWeather(query);
         if (token != _requestToken) return null;
-        _homeWeather = data;
-        homeCity = data.cityName;
-        currentQuery = query;
+        _adoptHome(query, data, DateTime.now());
         unawaited(WeatherCacheStore.save(query, data));
         state = AsyncValue.data(data);
         return null;
@@ -218,7 +292,11 @@ class WeatherViewModel extends AsyncNotifier<WeatherModel> {
       }
     }
 
-    return fetchWeatherForCity(query);
+    final failure = await fetchWeatherForCity(query);
+    // Drop this city's page cache too, or swiping away and back would restore
+    // the pre-refresh values the pager is still holding.
+    if (failure == null) ref.invalidate(savedCityWeatherProvider(query));
+    return failure;
   }
 }
 
@@ -237,13 +315,22 @@ final weatherViewModelProvider =
 /// a failed fetch is not cached, so a retry re-runs immediately.
 final savedCityWeatherProvider = FutureProvider.autoDispose
     .family<WeatherModel, String>((ref, city) async {
-      final weather = await ref
-          .read(weatherRepositoryProvider)
-          .getWeatherForCity(city);
+      // Registered before the fetch: calling keepAlive() afterwards throws if
+      // the element was disposed meanwhile (leaving the screen mid-request),
+      // which would turn a perfectly good result into an error.
       final link = ref.keepAlive();
       final timer = Timer(const Duration(minutes: 10), link.close);
       ref.onDispose(timer.cancel);
-      return weather;
+      try {
+        return await ref
+            .read(weatherRepositoryProvider)
+            .getWeatherForCity(city);
+      } catch (_) {
+        // Don't hold on to a failure — a retry should fetch again immediately.
+        timer.cancel();
+        link.close();
+        rethrow;
+      }
     });
 
 /// Autocomplete suggestions for a partial search [query]. autoDispose so each

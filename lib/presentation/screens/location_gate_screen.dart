@@ -9,7 +9,10 @@ import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/location_permission_prefs.dart';
 import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
+import 'package:weather_app/data/models/weather_model.dart';
+import 'package:weather_app/data/view_model/location_mode_view_model.dart';
 import 'package:weather_app/data/view_model/weather_view_model.dart';
+import 'package:weather_app/presentation/screens/city_search_screen.dart';
 import 'package:weather_app/presentation/screens/room_temp_screen.dart';
 import 'package:weather_app/presentation/widgets/glass_container.dart';
 import 'package:weather_app/presentation/widgets/primary_button.dart';
@@ -25,6 +28,11 @@ import 'package:weather_app/presentation/widgets/weather_skeleton.dart';
 /// system prompt, or pointing to Settings once the OS stops prompting). The
 /// moment access is granted the fetch succeeds and hands a real
 /// [OutdoorConditions] snapshot to the room-temperature screen.
+///
+/// Location can also be refused outright: the message offers a city search, and
+/// the picked city's weather carries the flow onward exactly like a resolved
+/// home location would. Nobody is forced to share their location to use the
+/// app.
 class LocationGateScreen extends ConsumerStatefulWidget {
   const LocationGateScreen({super.key});
 
@@ -45,6 +53,9 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
   // sends the user to the app's settings page instead — the OS won't show the
   // prompt again by then, so another "Grant Access" tap would do nothing.
   int _deniedCount = 0;
+
+  // Guards against a double tap pushing two search screens.
+  bool _openingSearch = false;
 
   @override
   void initState() {
@@ -84,6 +95,15 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
     _busy = true;
     if (_failure != null) setState(() => _failure = null); // show skeleton
     try {
+      // A city picked by hand stands in for the device location, so there is
+      // nothing to ask for — load it and carry on.
+      if (ref.read(locationModeProvider) is! AutoLocation) {
+        final weather = await ref.read(weatherViewModelProvider.future);
+        if (!mounted) return;
+        _continueWith(weather);
+        return;
+      }
+
       // Throws a typed exception when the service is off or access isn't
       // granted — no system prompt is triggered here.
       await ref.read(locationServiceProvider).checkAvailability();
@@ -100,21 +120,7 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
       }
       final weather = await ref.read(weatherViewModelProvider.future);
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => RoomTempScreen(
-            cityName: weather.cityName,
-            outdoor: OutdoorConditions(
-              currentTemp: weather.temperature,
-              highTemp: weather.highTemp,
-              lowTemp: weather.lowTemp,
-              uvIndex: weather.uvIndex,
-              windSpeedKph: weather.windSpeed,
-            ),
-          ),
-        ),
-      );
+      _continueWith(weather);
     } catch (e) {
       _busy = false;
       if (!mounted) return;
@@ -122,6 +128,53 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
       return;
     }
     _busy = false;
+  }
+
+  /// Hands [weather] to the room screen — the one way out of the gate, whether
+  /// the city came from GPS or from the search below.
+  void _continueWith(WeatherModel weather) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RoomTempScreen(
+          cityName: weather.cityName,
+          outdoor: OutdoorConditions(
+            currentTemp: weather.temperature,
+            highTemp: weather.highTemp,
+            lowTemp: weather.lowTemp,
+            uvIndex: weather.uvIndex,
+            windSpeedKph: weather.windSpeed,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Escape hatch for users who won't (or can't) share their location: pick a
+  /// city by hand and carry on with its weather. The search screen loads and
+  /// saves the city, then pops back here with it as the current weather.
+  Future<void> _searchInstead() async {
+    if (_openingSearch) return; // a double tap must not stack two screens
+    _openingSearch = true;
+    // Switch to manual mode *before* the search screen opens. Until a city is
+    // picked the weather provider stays idle, so nothing here can trigger a
+    // location prompt at a user who just declined one.
+    ref.read(locationModeProvider.notifier).chooseManually();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CitySearchScreen(autofocus: true),
+      ),
+    );
+    _openingSearch = false;
+    if (!mounted) return;
+    final weather = ref.read(weatherViewModelProvider).asData?.value;
+    if (weather != null) {
+      _continueWith(weather);
+      return;
+    }
+    // Backed out without choosing: go back to asking for location.
+    ref.read(locationModeProvider.notifier).useDeviceLocation();
   }
 
   /// Drives the glass message's button. A denied permission shows the system
@@ -145,6 +198,9 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
           case LocationPermission.whileInUse:
             _deniedCount = 0;
             unawaited(LocationPermissionPrefs.reset());
+            // Access granted: the device location takes over from any city the
+            // user had picked by hand.
+            ref.read(locationModeProvider.notifier).useDeviceLocation();
             _evaluate(); // granted → fetch weather + continue
           case LocationPermission.deniedForever:
           case LocationPermission.unableToDetermine:
@@ -253,6 +309,7 @@ class _LocationGateScreenState extends ConsumerState<LocationGateScreen>
                       failure: failure,
                       prompt: _promptFor(failure),
                       onGrant: _onGrant,
+                      onSearchInstead: _searchInstead,
                     ),
             ),
           ],
@@ -289,11 +346,13 @@ class _PermissionMessage extends StatelessWidget {
   final AppException failure;
   final _Prompt prompt;
   final VoidCallback onGrant;
+  final VoidCallback onSearchInstead;
 
   const _PermissionMessage({
     required this.failure,
     required this.prompt,
     required this.onGrant,
+    required this.onSearchInstead,
   });
 
   @override
@@ -349,6 +408,18 @@ class _PermissionMessage extends StatelessWidget {
                   label: prompt.actionLabel,
                   icon: Icons.location_on_rounded,
                   onPressed: onGrant,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                // Without this the screen is a dead end for anyone who won't
+                // share their location.
+                TextButton.icon(
+                  onPressed: onSearchInstead,
+                  icon: const Icon(Icons.search_rounded, size: 18),
+                  label: const Text(AppStrings.gateSearchInstead),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white.withValues(alpha: 0.85),
+                    minimumSize: const Size(0, 44),
+                  ),
                 ),
               ],
             ),

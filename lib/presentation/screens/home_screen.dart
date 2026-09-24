@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:weather_app/core/theme/app_colors.dart';
 import 'package:weather_app/core/theme/app_dimens.dart';
 import 'package:weather_app/core/utils/data_age.dart';
 import 'package:weather_app/core/utils/home_scene.dart';
+import 'package:weather_app/core/utils/room_thermal_model.dart';
 import 'package:weather_app/core/utils/scene_image.dart';
 import 'package:weather_app/core/utils/temperature.dart';
 import 'package:weather_app/data/models/weather_model.dart';
@@ -20,6 +22,7 @@ import 'package:weather_app/presentation/widgets/error_state_view.dart';
 import 'package:weather_app/presentation/widgets/forecast_section.dart';
 import 'package:weather_app/presentation/widgets/page_dots.dart';
 import 'package:weather_app/presentation/widgets/scene_theme.dart';
+import 'package:weather_app/presentation/widgets/weather_credit.dart';
 import 'package:weather_app/presentation/widgets/weather_details.dart';
 import 'package:weather_app/presentation/widgets/weather_skeleton.dart';
 import 'package:weather_app/data/view_model/temp_unit_view_model.dart';
@@ -38,14 +41,15 @@ const double _kFabClearance = 88;
 // the real height has been measured.
 const double _kPeekEstimate = 368;
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   // Lets the sheet's explicit refresh button drive the same pull-to-refresh
   // spinner as an actual pull gesture.
   final GlobalKey<RefreshIndicatorState> _refreshKey = GlobalKey();
@@ -58,6 +62,28 @@ class _HomeScreenState extends State<HomeScreen> {
   double? _peekHeight;
 
   DateTime? _lastPressedAt;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back after a while: re-fetch if what's on screen has aged out, so
+    // yesterday's conditions are never left sitting there as if they were now.
+    // (A long absence restarts the app from the splash; this covers the rest.)
+    if (state == AppLifecycleState.resumed) {
+      ref.read(weatherViewModelProvider.notifier).refreshIfStale();
+    }
+  }
 
   void _measurePeek() {
     if (!mounted) return;
@@ -76,6 +102,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Fresh weather means the indoor estimate beside it must be worked out
+    // again — otherwise a refreshed outdoor reading sits next to an indoor one
+    // derived from conditions that are gone.
+    ref.listen(weatherViewModelProvider, (previous, next) {
+      final weather = next.asData?.value;
+      if (weather == null) return;
+      ref
+          .read(roomTempViewModelProvider.notifier)
+          .refreshFor(
+            city: weather.cityName,
+            outdoor: OutdoorConditions(
+              currentTemp: weather.temperature,
+              highTemp: weather.highTemp,
+              lowTemp: weather.lowTemp,
+              uvIndex: weather.uvIndex,
+              windSpeedKph: weather.windSpeed,
+            ),
+          );
+    });
+
     final double screenHeight = MediaQuery.sizeOf(context).height;
     // The sheet reaches behind the system navigation bar (edge-to-edge) but its
     // content stops above it, so the resting height includes that inset.
@@ -83,6 +129,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final double peekPx =
         _kSheetTopPadding + (_peekHeight ?? _kPeekEstimate) + bottomInset;
     final double sheetSize = (peekPx / screenHeight).clamp(0.2, 0.9);
+    final double topInset = MediaQuery.paddingOf(context).top;
+    final double maxSheetSize = ((screenHeight - topInset) / screenHeight)
+        .clamp(sheetSize, 1.0);
+    // Landscape / tablet: Android 16 ignores the app's portrait preference on
+    // large screens, so the header has to hold up on a short, wide canvas too.
+    final bool isWide = MediaQuery.sizeOf(context).width > screenHeight;
 
     return PopScope(
       canPop: false,
@@ -170,20 +222,49 @@ class _HomeScreenState extends State<HomeScreen> {
             // different scene.
             Consumer(
               builder: (context, ref, _) {
-                final double anchor = ref.watch(
-                  homeSceneProvider.select((s) => s.contentAnchor),
-                );
+                final scene = ref.watch(homeSceneProvider);
                 // Pin the block's BOTTOM to the anchor line and let it grow upward
                 // (its height isn't constrained), so the readings always rest just
                 // above the house and larger accessibility text can never overflow
-                // or spill onto the artwork.
+                // or spill onto the artwork. On a short screen (a tablet in
+                // landscape) that line can fall behind the sheet, so it is also
+                // held above it.
+                final double anchorFromBottom = math.max(
+                  screenHeight * (1 - scene.contentAnchor),
+                  peekPx + AppSpacing.md,
+                );
+                // What's left between the status bar and that line: the readings
+                // shrink into it instead of running off the top of the screen.
+                final double headerMaxHeight =
+                    screenHeight -
+                    anchorFromBottom -
+                    MediaQuery.paddingOf(context).top -
+                    AppSpacing.sm;
                 return AnimatedPositioned(
                   duration: AppDurations.medium,
                   curve: Curves.easeOut,
                   left: 0,
                   right: 0,
-                  bottom: MediaQuery.sizeOf(context).height * (1 - anchor),
-                  child: const _CityPager(),
+                  bottom: anchorFromBottom,
+                  child: isWide
+                      // Wide screens crop the scene to a close-up, so the
+                      // readings can land on the artwork instead of open sky. A
+                      // soft band in the opposite tone keeps them legible.
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                _headerScrim(scene).withValues(alpha: 0),
+                                _headerScrim(scene).withValues(alpha: 0.5),
+                                _headerScrim(scene).withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                          child: _CityPager(maxHeight: headerMaxHeight),
+                        )
+                      : _CityPager(maxHeight: headerMaxHeight),
                 );
               },
             ),
@@ -191,7 +272,10 @@ class _HomeScreenState extends State<HomeScreen> {
             DraggableScrollableSheet(
               initialChildSize: sheetSize,
               minChildSize: sheetSize,
-              maxChildSize: 1.0,
+              // Stops just below the status bar: fully open, the sheet used to
+              // run underneath it, putting the grab handle and refresh button
+              // under a notch and behind the floating settings button.
+              maxChildSize: maxSheetSize,
               builder: (context, scrollController) {
                 return Consumer(
                   builder: (context, ref, _) {
@@ -385,6 +469,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   '${weather.visibility} km',
                                               pressureHpa: weather.pressure,
                                             ),
+                                            // Required credit for the weather
+                                            // source (WeatherAPI's terms).
+                                            const Padding(
+                                              padding: EdgeInsets.only(
+                                                top: AppSpacing.md,
+                                              ),
+                                              child: WeatherCredit(),
+                                            ),
                                             const SizedBox(
                                               height: _kFabClearance,
                                             ),
@@ -415,6 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     right: AppSpacing.md,
                   ),
                   child: IconButton(
+                    tooltip: AppStrings.tooltipSettings,
                     icon: const Icon(
                       Icons.settings_outlined,
                       color: Colors.white,
@@ -443,7 +536,12 @@ class _HomeScreenState extends State<HomeScreen> {
 /// costs no extra fetch, and the page already on screen reads the global state
 /// directly so it never re-loads what has just been fetched.
 class _CityPager extends ConsumerStatefulWidget {
-  const _CityPager();
+  /// Room available above the anchor line. The readings shrink to fit rather
+  /// than growing off the top of the screen, which is what happened on a short
+  /// screen at a large accessibility text size.
+  final double maxHeight;
+
+  const _CityPager({required this.maxHeight});
 
   @override
   ConsumerState<_CityPager> createState() => _CityPagerState();
@@ -526,13 +624,19 @@ class _CityPagerState extends ConsumerState<_CityPager> {
     final scene = ref.watch(homeSceneProvider);
 
     // Current location first, then the saved cities — minus any saved entry
-    // that is the home location, so it never appears twice.
-    _keys = [
-      ?homeQuery,
-      ...saved.where(
-        (c) => homeQuery == null || c.toLowerCase() != homeQuery.toLowerCase(),
-      ),
-    ];
+    // that is the home location, so it never appears twice. A saved entry can
+    // be a display name ("London") where home is a coordinate, so the home
+    // city's name is matched too.
+    final String? homeName = notifier.homeCity;
+    bool isHomeEntry(String saved) {
+      final entry = saved.toLowerCase();
+      return (homeQuery != null && entry == homeQuery.toLowerCase()) ||
+          (homeName != null &&
+              homeName.isNotEmpty &&
+              entry == homeName.toLowerCase());
+    }
+
+    _keys = [?homeQuery, ...saved.where((c) => !isHomeEntry(c))];
 
     // Nothing resolved yet (no location, no saved cities): fall back to a plain
     // header driven by the global state.
@@ -636,7 +740,10 @@ class _CityPagerState extends ConsumerState<_CityPager> {
     final double scale = MediaQuery.textScalerOf(
       context,
     ).scale(1.0).clamp(1.0, 1.6);
-    return 172 * scale;
+    // Never taller than the space above the anchor line (minus room for the
+    // page dots), so the city name can't be clipped off the top.
+    final double dots = _keys.length > 1 ? 24 : 0;
+    return math.min(172 * scale, math.max(96, widget.maxHeight - dots));
   }
 }
 
@@ -659,6 +766,19 @@ class _CityPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The header's slot shrinks on short screens and at large text sizes, so
+    // whatever it holds scales down to fit rather than overflowing or being
+    // clipped off the top.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width),
+        child: _content(context, ref),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, WidgetRef ref) {
     final AsyncValue<WeatherModel> async = useGlobalState
         ? ref.watch(weatherViewModelProvider)
         : ref.watch(savedCityWeatherProvider(cityKey));
@@ -715,6 +835,11 @@ class _CityPage extends ConsumerWidget {
     );
   }
 }
+
+/// Tone for the wide-screen legibility band behind the readings: the opposite
+/// of the scene's ink, so dark text gets a light band and vice versa.
+Color _headerScrim(HomeScene scene) =>
+    scene.foreground.computeLuminance() < 0.5 ? Colors.white : Colors.black;
 
 /// Small "Updated 3h ago" label at the sheet's top-left, shown while the
 /// weather on screen is the offline cache so old conditions never pass for

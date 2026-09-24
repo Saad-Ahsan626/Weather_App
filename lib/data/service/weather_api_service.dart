@@ -11,6 +11,10 @@ class WeatherApiService {
   static const String _searchPath = '/v1/search.json';
   static const Duration _timeout = Duration(seconds: 12);
 
+  // One client for the whole app: each `http.get` would otherwise open (and
+  // discard) its own connection.
+  static final http.Client _client = http.Client();
+
   // Guard against dotenv not being initialized (e.g. a missing/unreadable .env
   // that main() caught) so accessing `env` never throws; an empty key then
   // surfaces as a typed ApiKeyException below.
@@ -38,7 +42,7 @@ class WeatherApiService {
 
     final http.Response response;
     try {
-      response = await http.get(url).timeout(_timeout);
+      response = await _client.get(url).timeout(_timeout);
     } on SocketException {
       throw const NetworkException();
     } on http.ClientException {
@@ -65,7 +69,7 @@ class WeatherApiService {
 
     final http.Response response;
     try {
-      response = await http.get(url).timeout(_timeout);
+      response = await _client.get(url).timeout(_timeout);
     } on SocketException {
       throw const NetworkException();
     } on http.ClientException {

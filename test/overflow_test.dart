@@ -66,7 +66,10 @@ class _ErrorVM extends WeatherViewModel {
   Future<WeatherModel> build() async => throw const NetworkException();
 }
 
-// width x height in logical px. 300x480 is below any real device (extra margin).
+// width x height in logical px. 300x480 is below any real device (extra
+// margin). The last four are tablets/foldables, portrait and landscape: from
+// Android 16 those ignore the app's portrait preference, so they have to lay
+// out too.
 const List<Size> sizes = [
   Size(300, 480),
   Size(320, 480),
@@ -76,6 +79,10 @@ const List<Size> sizes = [
   Size(375, 667),
   Size(411, 731),
   Size(430, 932),
+  Size(600, 960),
+  Size(800, 1280),
+  Size(960, 600),
+  Size(1280, 800),
 ];
 const List<double> scales = [1.0, 1.3, 1.5];
 

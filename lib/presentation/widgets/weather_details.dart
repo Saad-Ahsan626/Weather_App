@@ -36,12 +36,16 @@ class WeatherDetails extends StatelessWidget {
     required this.pressureHpa,
   });
 
+  /// The reading, or a dash when the service didn't report one.
+  String get airQualityLabel => airQuality.isEmpty ? '—' : airQuality;
+
   double get airQualityProgress {
     try {
       final value = int.parse(airQuality.split('-').first);
       return (value / 10).clamp(0.0, 1.0);
     } catch (e) {
-      return 0.1;
+      // Unknown or unparseable — show an empty bar rather than a made-up level.
+      return 0.0;
     }
   }
 
@@ -111,7 +115,7 @@ class WeatherDetails extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      airQuality,
+                      airQualityLabel,
                       key: airQualityValueKey,
                       style: const TextStyle(
                         color: Colors.white,

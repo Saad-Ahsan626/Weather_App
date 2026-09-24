@@ -17,6 +17,10 @@ class MapboxGeocodingService {
   static const String _reversePath = '/search/geocode/v6/reverse';
   static const Duration _timeout = Duration(seconds: 12);
 
+  // One client for the whole app: each `http.get` would otherwise open (and
+  // discard) its own connection.
+  static final http.Client _client = http.Client();
+
   final String _apiKey = dotenv.isInitialized
       ? (dotenv.env['MAP_BOX_API_KEY'] ?? '')
       : '';
@@ -49,7 +53,7 @@ class MapboxGeocodingService {
 
     final http.Response response;
     try {
-      response = await http.get(url).timeout(_timeout);
+      response = await _client.get(url).timeout(_timeout);
     } on SocketException {
       throw const NetworkException();
     } on http.ClientException {

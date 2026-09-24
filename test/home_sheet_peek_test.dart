@@ -56,6 +56,10 @@ const List<Size> sizes = [
   Size(375, 667),
   Size(411, 891),
   Size(430, 932),
+  // Tablets, portrait and landscape (Android 16 ignores the portrait
+  // preference on large screens).
+  Size(800, 1280),
+  Size(1280, 800),
 ];
 const List<double> scales = [1.0, 1.3, 1.5];
 // None, gesture pill, three-button bar.

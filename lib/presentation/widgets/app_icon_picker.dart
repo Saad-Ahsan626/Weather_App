@@ -62,7 +62,11 @@ class _AppIconPickerSheetState extends State<_AppIconPickerSheet> {
     final confirmed = await _confirm();
     if (confirmed != true || !mounted) return;
 
-    final ok = await _service.set(icon);
+    // The platform channel answers immediately in practice; the timeout just
+    // guarantees the sheet can never sit on a spinner if it doesn't.
+    final ok = await _service
+        .set(icon)
+        .timeout(const Duration(seconds: 5), onTimeout: () => false);
     if (!mounted) return;
 
     if (!ok) {
@@ -189,13 +193,12 @@ class _AppIconPickerSheetState extends State<_AppIconPickerSheet> {
                 // Fixed cell HEIGHT (not an aspect ratio) so the 52px preview +
                 // padding always fits, on any screen width and text scale — an
                 // aspect ratio makes cells too short on narrow phones.
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: AppSpacing.lg,
-                      crossAxisSpacing: AppSpacing.lg,
-                      mainAxisExtent: 78,
-                    ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: AppSpacing.lg,
+                  crossAxisSpacing: AppSpacing.lg,
+                  mainAxisExtent: 78,
+                ),
                 children: [
                   for (final icon in _icons)
                     _IconChoice(

@@ -79,9 +79,9 @@ const List<_OnbPage> _pages = [
         'Smart temperature estimation',
       ),
       _Feature(
-        Icons.notifications_none_rounded,
-        'Stay Updated',
-        'Alerts and insights that matter',
+        Icons.air_rounded,
+        'Air Quality & UV',
+        'Plus wind, rain and sunrise',
       ),
     ],
   ),
@@ -91,13 +91,13 @@ const List<_OnbPage> _pages = [
     titlePrefix: 'Live Weather, Right ',
     titleAccent: 'Where You Are',
     subtitle:
-        'Real-time updates for your exact location.\n'
+        'Up-to-date conditions for your area.\n'
         'Stay prepared, every hour.',
     features: [
       _Feature(
         Icons.location_on_outlined,
-        'Local & Accurate',
-        'Hyperlocal weather you can trust.',
+        'Local Conditions',
+        'Weather for the area you are in.',
       ),
       _Feature(
         Icons.schedule_rounded,
@@ -105,9 +105,9 @@ const List<_OnbPage> _pages = [
         'Detailed forecasts ahead of time.',
       ),
       _Feature(
-        Icons.notifications_none_rounded,
-        'Smart Alerts',
-        'Get notified about what matters.',
+        Icons.map_outlined,
+        'Search or Map',
+        'Add any city by name or map pin.',
       ),
     ],
   ),
@@ -117,13 +117,13 @@ const List<_OnbPage> _pages = [
     titleAccent: 'Comfort',
     titleSuffix: ' Inside Your Home',
     subtitle:
-        'We calculate your indoor temperature based on real '
-        'conditions in your space.',
+        'We estimate your indoor temperature from real '
+        'conditions and the details of your space.',
     features: [
       _Feature(
         Icons.thermostat_rounded,
-        'Accurate',
-        'AI-powered indoor temperature estimation.',
+        'Physics-Based',
+        'A model of how heat moves into your room.',
       ),
       _Feature(
         Icons.home_outlined,
@@ -131,9 +131,9 @@ const List<_OnbPage> _pages = [
         'Customized for your room, sunlight and lifestyle.',
       ),
       _Feature(
-        Icons.eco_outlined,
-        'Energy Smart',
-        'Helps you stay comfortable while saving energy.',
+        Icons.schedule_rounded,
+        'Plan Ahead',
+        'See how warm the room gets before you head home.',
       ),
     ],
   ),
@@ -672,4 +672,3 @@ class _FeatureItem extends StatelessWidget {
     );
   }
 }
-
